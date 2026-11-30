@@ -1,25 +1,844 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portofolio Bhaktikarya</title>
-  <!-- Tailwind CSS CDN -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b5940">
+  <meta name="description" content="Warung Grosir Bhakti Karya — belanja grosir sembako, minuman, snack, dan kebutuhan harian di Cilangkap, Tapos, Kota Depok. Harga grosir, promo, antar atau ambil di toko.">
+  <title>Warung Grosir Bhakti Karya — Grosir Lengkap, Harga Bersahabat</title>
+  <link rel="icon" type="image/jpeg" href="img/Logo Bhaktikarya.jpeg">
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecf9f3', 100: '#d2f0e1', 200: '#a9e1c9', 300: '#72cbaa', 400: '#3ab188',
+              500: '#1b946d', 600: '#137a58', 700: '#106149', 800: '#0f4e3c', 900: '#0b4032',
+              950: '#062a20'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['Fraunces', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased">
-  <main class="min-h-screen flex items-center justify-center p-6">
-    <section class="max-w-2xl text-center space-y-4">
-      <h1 class="text-4xl font-bold tracking-tight text-slate-900">Portofolio Bhaktikarya</h1>
-      <p class="text-slate-600">
-        Struktur proyek siap dikembangkan menggunakan HTML5, Tailwind CSS (CDN), CSS kustom, dan JavaScript.
-      </p>
+<body class="min-h-screen text-slate-800">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-brand-800">Lewati ke isi</a>
+
+  <!-- Header & Navigasi Utama -->
+  <header id="siteHeader" class="no-print sticky top-0 z-40 border-b border-brand-100/70 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:px-5">
+      <!-- Logo & Nama Toko -->
+      <button type="button" data-page="beranda" class="flex min-h-[3rem] items-center gap-2.5 rounded-xl px-1 text-left" aria-label="Beranda">
+        <img src="img/Logo Bhaktikarya.jpeg" alt="Logo Bhakti Karya" class="h-11 w-11 flex-shrink-0 rounded-xl object-contain bg-white p-0.5 border border-brand-100 shadow-sm">
+        <span class="hidden sm:block">
+          <span class="block font-display text-base font-extrabold leading-tight text-brand-950">Bhakti Karya</span>
+          <span class="block text-xs font-semibold text-slate-500">Grosir warga Tapos</span>
+        </span>
+      </button>
+
+      <!-- Navigation Bar Desktop -->
+      <nav class="ml-3 hidden items-center gap-1 lg:flex" aria-label="Menu utama">
+        <button type="button" class="nav-link active" data-page="beranda">
+          <span data-icon="home" data-icon-class="w-4 h-4 inline mr-1"></span>Beranda
+        </button>
+        <button type="button" class="nav-link" data-page="katalog">
+          <span data-icon="package" data-icon-class="w-4 h-4 inline mr-1"></span>Katalog Produk
+        </button>
+        <button type="button" class="nav-link" data-page="promo">
+          <span data-icon="tag" data-icon-class="w-4 h-4 inline mr-1"></span>Promo
+        </button>
+        <button type="button" class="nav-link" data-page="checkout">
+          <span data-icon="check-circle" data-icon-class="w-4 h-4 inline mr-1"></span>Checkout
+        </button>
+        <button type="button" class="nav-link" data-page="pesanan">
+          <span data-icon="receipt" data-icon-class="w-4 h-4 inline mr-1"></span>Lacak / Riwayat
+        </button>
+        <button type="button" class="nav-link" data-page="akun">
+          <span data-icon="user" data-icon-class="w-4 h-4 inline mr-1"></span>Profil / Bantuan
+        </button>
+      </nav>
+
+      <!-- Kontrol Huruf, Bantuan, dan Keranjang -->
+      <div class="ml-auto flex items-center gap-1.5">
+        <div class="font-scale-control hidden items-center sm:inline-flex" id="headerFontControl" aria-label="Ukuran huruf">
+          <button type="button" data-font="100" title="Huruf biasa">A</button>
+          <button type="button" data-font="125" title="Huruf agak besar" class="text-base">A</button>
+          <button type="button" data-font="150" title="Huruf paling besar" class="text-lg">A</button>
+        </div>
+        <button type="button" data-page="akun" class="btn btn-ghost hidden min-h-[2.9rem] px-3 md:inline-flex" title="Bantuan">
+          <span data-icon="help" data-icon-class="w-5 h-5"></span>
+          <span class="hidden xl:inline">Bantuan</span>
+        </button>
+        <button type="button" data-page="keranjang" class="relative btn btn-outline min-h-[2.9rem] px-3" aria-label="Buka keranjang">
+          <span data-icon="cart" data-icon-class="w-5 h-5"></span>
+          <span class="hidden sm:inline">Keranjang</span>
+          <span id="cartBadgeTop" class="absolute -right-1.5 -top-1.5 hidden min-w-[1.35rem] rounded-full bg-rose-600 px-1.5 py-0.5 text-center text-xs font-extrabold text-white">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="storeClosedBanner" class="no-print mx-auto hidden max-w-7xl px-3 pt-3 sm:px-5">
+    <div class="store-closed-banner flex items-start gap-2.5">
+      <span data-icon="clock" data-icon-class="w-5 h-5 flex-shrink-0"></span>
+      <div>
+        <p class="font-extrabold">Toko sedang tutup</p>
+        <p id="storeClosedText" class="mt-0.5 text-sm font-semibold">Pesanan tetap bisa dibuat dan diproses saat toko buka.</p>
+      </div>
+    </div>
+  </div>
+
+  <main id="main" class="mx-auto max-w-7xl px-3 pb-[6.5rem] pt-4 sm:px-5 md:pb-10">
+    <!-- ============================ BERANDA ============================ -->
+    <section id="view-beranda" data-page-view="beranda" class="page-view">
+      <div class="hero-bg relative overflow-hidden rounded-3xl px-5 py-6 text-white sm:px-8 sm:py-8">
+        <div class="hero-dots pointer-events-none absolute inset-0 opacity-60"></div>
+        <div class="relative">
+          <p id="heroGreeting" class="text-sm font-semibold text-brand-100">Selamat datang di Warung Tetangga</p>
+          <h1 class="mt-1 max-w-2xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">Grosir lengkap,<br class="sm:hidden"> harga bersahabat.</h1>
+          <p class="mt-2 max-w-xl text-sm font-medium text-brand-50/90">Sembako segar, minuman, snack, dan kebutuhan harian warga Cilangkap, Tapos. Pesan dari rumah, kurir warung yang antar atau ambil langsung.</p>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-sm font-bold backdrop-blur">
+              <span data-icon="truck" data-icon-class="w-4 h-4"></span> Gratis ongkir ≤ 2 km*
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-sm font-bold backdrop-blur">
+              <span data-icon="tag" data-icon-class="w-4 h-4"></span> Promo tiap hari
+            </span>
+            <span id="heroPoinPill" class="hidden items-center gap-1.5 rounded-full bg-amber-400 px-3 py-2 text-sm font-extrabold text-amber-950">
+              <span data-icon="coins" data-icon-class="w-4 h-4"></span> <span id="heroPoin">0</span> poin
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div class="relative">
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+          <input id="searchInput" type="search" class="input min-h-[3.25rem] pl-11 pr-12 text-base font-semibold" placeholder="Cari barang, contoh: beras, minyak, telur, kopi" autocomplete="off" aria-label="Cari barang">
+          <button type="button" id="searchClear" class="search-clear hidden" aria-label="Hapus pencarian"><span data-icon="x" data-icon-class="w-5 h-5"></span></button>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" id="heroPromoBtn" class="btn btn-amber min-h-[2.75rem] px-3 text-sm">
+            <span data-icon="tag" data-icon-class="w-4 h-4"></span> Lihat Promo
+          </button>
+          <button type="button" id="heroRoutineBtn" class="btn btn-outline min-h-[2.75rem] px-3 text-sm">
+            <span data-icon="book-open" data-icon-class="w-4 h-4"></span> Belanja Bulanan
+          </button>
+          <span id="storeStatusPill" class="badge badge-emerald ml-auto">Buka</span>
+        </div>
+      </div>
+
+      <div id="homePromoWrap" class="mt-5 hidden">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-brand-700">Lagi promo</p>
+            <h2 class="section-title mt-0.5">Harga lebih hemat hari ini</h2>
+          </div>
+          <button type="button" data-page="promo" class="btn btn-ghost min-h-[2.75rem] px-2 text-sm font-bold text-brand-700">Semua <span data-icon="chevron-right" data-icon-class="w-4 h-4"></span></button>
+        </div>
+        <div id="homePromoStrip" class="no-scrollbar mt-3 flex gap-3 overflow-x-auto pb-1"></div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="section-title">Belanja kebutuhan</h2>
+          <p id="productCount" class="mt-0.5 text-sm text-slate-500">Memuat barang…</p>
+        </div>
+        <label class="sort-control flex min-w-0 max-w-full flex-1 items-center justify-end gap-2 text-sm font-semibold text-slate-600 sm:flex-none">
+          <span class="hidden sm:inline">Urutkan</span>
+          <select id="sortSelect" class="select min-h-[2.75rem] w-full min-w-0 py-1.5 text-sm sm:w-auto" aria-label="Urutkan barang">
+            <option value="populer">Paling laris</option>
+            <option value="promo">Diskon terbesar</option>
+            <option value="murah">Harga termurah</option>
+            <option value="mahal">Harga tertinggi</option>
+            <option value="nama">Nama A–Z</option>
+          </select>
+        </label>
+      </div>
+      <div id="categoryChips" class="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1"></div>
+      <div id="productGrid" class="product-grid mt-4"></div>
+      <div id="productEmpty" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white/70 px-5 py-12 text-center">
+        <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600"><span data-icon="search" data-icon-class="w-7 h-7"></span></div>
+        <h3 class="mt-3 text-lg font-extrabold text-slate-800">Barang tidak ditemukan</h3>
+        <p class="mt-1 text-sm text-slate-500">Coba kata lain atau lihat semua barang.</p>
+        <button type="button" id="resetSearchBtn" class="btn btn-outline mt-4">Tampilkan semua barang</button>
+      </div>
+    </section>
+
+    <!-- ============================= PROMO ============================= -->
+    <section id="view-promo" data-page-view="promo" class="page-view hidden">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="page-title">Promo hari ini</h1>
+          <p class="mt-1 text-sm text-slate-500">Harga sudah dipotong otomatis saat checkout. Promo berakhir hilang sendiri.</p>
+        </div>
+        <button type="button" id="promoRefreshBtn" class="btn btn-outline min-h-[2.75rem] px-3 text-sm">
+          <span data-icon="refresh" data-icon-class="w-4 h-4"></span> Segarkan
+        </button>
+      </div>
+      <div id="promoCategoryChips" class="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1"></div>
+      <p id="promoCount" class="mt-3 text-sm font-semibold text-slate-500"></p>
+      <div id="promoList" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div id="promoEmpty" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white/70 px-5 py-12 text-center">
+        <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-600"><span data-icon="tag" data-icon-class="w-7 h-7"></span></div>
+        <h3 class="mt-3 text-lg font-extrabold text-slate-800">Belum ada promo aktif</h3>
+        <p class="mt-1 text-sm text-slate-500">Silakan cek lagi nanti, atau belanja harga normal dulu.</p>
+        <button type="button" data-page="beranda" class="btn btn-primary mt-4">Kembali belanja</button>
+      </div>
+    </section>
+
+    <!-- ============================ KERANJANG ============================ -->
+    <section id="view-keranjang" data-page-view="keranjang" class="page-view hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="page-title">Keranjang</h1>
+          <p id="cartCountText" class="mt-1 text-sm text-slate-500">Belum ada barang</p>
+        </div>
+        <button type="button" id="cartClearBtn" class="btn btn-ghost min-h-[2.75rem] px-3 text-sm text-rose-600">
+          <span data-icon="trash" data-icon-class="w-4 h-4"></span> Kosongkan
+        </button>
+      </div>
+      <div id="cartStockNotes" class="mt-3 space-y-2"></div>
+      <div class="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+        <div class="card p-4 sm:p-5">
+          <div id="cartLines"></div>
+          <div id="cartEmpty" class="hidden py-12 text-center">
+            <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand-50 text-brand-600"><span data-icon="cart" data-icon-class="w-8 h-8"></span></div>
+            <h2 class="mt-4 text-xl font-extrabold">Keranjang masih kosong</h2>
+            <p class="mt-1 text-sm text-slate-500">Yuk pilih barang kebutuhan Anda dulu.</p>
+            <button type="button" data-page="beranda" class="btn btn-primary mt-4">Mulai belanja</button>
+          </div>
+        </div>
+        <div class="card p-4 sm:p-5 lg:sticky lg:top-24">
+          <h2 class="text-lg font-extrabold">Ringkasan</h2>
+          <div class="mt-3 space-y-1">
+            <div class="sum-row"><span class="text-slate-500">Subtotal</span><span id="cartSubtotal" class="font-bold">Rp 0</span></div>
+            <div class="sum-row"><span class="text-slate-500">Hemat promo</span><span id="cartDiscount" class="font-bold text-emerald-700">Rp 0</span></div>
+            <div class="sum-row text-sm"><span class="text-slate-500">Ongkir</span><span id="cartShippingHint" class="text-right text-slate-500">Dihitung saat checkout</span></div>
+            <div class="sum-row total"><span>Perkiraan total</span><span id="cartTotal">Rp 0</span></div>
+          </div>
+          <p id="cartFreeHint" class="mt-3 hidden rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800"></p>
+          <button type="button" id="cartCheckoutBtn" class="btn btn-primary btn-lg mt-4 w-full">
+            Lanjut ke Checkout <span data-icon="arrow-right" data-icon-class="w-5 h-5"></span>
+          </button>
+          <button type="button" id="cartSaveRoutineBtn" class="btn btn-outline mt-2 w-full">
+            <span data-icon="book-open" data-icon-class="w-5 h-5"></span> Simpan jadi Belanja Bulanan
+          </button>
+          <p class="mt-3 text-center text-xs text-slate-400">Harga dan ongkir dihitung ulang di server saat pesanan dibuat.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= CHECKOUT ============================= -->
+    <section id="view-checkout" data-page-view="checkout" class="page-view hidden">
+      <button type="button" id="coBackBtn" class="btn btn-ghost min-h-[2.75rem] px-2 text-sm">
+        <span data-icon="arrow-left" data-icon-class="w-4 h-4"></span> Kembali ke keranjang
+      </button>
+      <div class="mt-2 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 class="page-title">Selesaikan pesanan</h1>
+          <p class="mt-1 text-sm text-slate-500">Tiga langkah singkat, tidak perlu daftar akun.</p>
+        </div>
+        <span class="badge badge-emerald"><span data-icon="shield" data-icon-class="w-4 h-4"></span> Aman & dihitung server</span>
+      </div>
+      <div id="coStoreWarning" class="store-closed-banner mt-3 hidden"></div>
+      <div id="coStockWarning" class="mt-3 space-y-2"></div>
+
+      <div class="mt-4 grid gap-4 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+        <div class="space-y-4">
+          <div class="card p-4 sm:p-5">
+            <div class="flex items-center gap-2">
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-700 text-sm font-extrabold text-white">1</span>
+              <h2 class="text-lg font-extrabold">Data penerima</h2>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="block sm:col-span-1">
+                <span class="label">Nama lengkap</span>
+                <input id="coNama" class="input min-h-[3rem] font-semibold" autocomplete="name" placeholder="Contoh: Siti Rahmawati" required>
+              </label>
+              <label class="block">
+                <span class="label">Nomor WhatsApp</span>
+                <input id="coTelepon" class="input min-h-[3rem] font-semibold" inputmode="tel" autocomplete="tel" placeholder="0812xxxxxxx" required>
+              </label>
+              <label class="block sm:col-span-2">
+                <span class="label">Alamat lengkap</span>
+                <textarea id="coAlamat" class="textarea min-h-[5.5rem] font-medium" autocomplete="street-address" placeholder="Nama jalan, nomor rumah, RT/RW, patokan"></textarea>
+              </label>
+              <label class="block sm:col-span-2">
+                <span class="label">Kelurahan</span>
+                <select id="coKelurahan" class="select min-h-[3rem] font-semibold"></select>
+                <span class="field-hint">Dipakai untuk menghitung ongkir bila lokasi GPS tidak tersedia.</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <div class="flex items-center gap-2">
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-700 text-sm font-extrabold text-white">2</span>
+              <h2 class="text-lg font-extrabold">Cara terima & bayar</h2>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="tap-card flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-brand-600 bg-brand-50/60 p-3.5" id="coAntarCard">
+                <input type="radio" name="coMetode" value="antar" id="coMetodeAntar" class="mt-1 h-5 w-5 accent-brand-600" checked>
+                <span>
+                  <span class="flex items-center gap-1.5 text-base font-extrabold text-brand-900"><span data-icon="truck" data-icon-class="w-5 h-5"></span> Diantar</span>
+                  <span class="mt-1 block text-sm text-slate-600">Gratis ongkir bila ≤ 2 km dan belanja memenuhi minimum.</span>
+                </span>
+              </label>
+              <label class="tap-card flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3.5" id="coAmbilCard">
+                <input type="radio" name="coMetode" value="ambil" id="coMetodeAmbil" class="mt-1 h-5 w-5 accent-brand-600">
+                <span>
+                  <span class="flex items-center gap-1.5 text-base font-extrabold text-brand-900"><span data-icon="store" data-icon-class="w-5 h-5"></span> Ambil di toko</span>
+                  <span class="mt-1 block text-sm text-slate-600">Selalu gratis ongkir. Alamat pengiriman tidak wajib.</span>
+                </span>
+              </label>
+            </div>
+
+            <div id="coAntarFields" class="mt-4">
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="coLocationBtn" class="btn btn-primary min-h-[2.75rem] px-3 text-sm">
+                    <span data-icon="map-pin" data-icon-class="w-4 h-4"></span> Gunakan Lokasi Saya
+                  </button>
+                  <a id="coMapsLink" class="btn btn-outline min-h-[2.75rem] px-3 text-sm hidden" href="#" target="_blank" rel="noopener">
+                    <span data-icon="map" data-icon-class="w-4 h-4"></span> Buka di Maps
+                  </a>
+                </div>
+                <p id="coLocationInfo" class="text-sm font-semibold text-slate-600">Belum ada lokasi. Masukkan jarak pengiriman di bawah atau tekan tombol lokasi.</p>
+
+                <!-- Kalkulasi Jarak Pengiriman -->
+                <div class="pt-3 border-t border-slate-200">
+                  <label class="block">
+                    <span class="label font-extrabold text-brand-950">Jarak Pengiriman (dari Warung Bhakti Karya Cilangkap)</span>
+                    <div class="flex items-center gap-2 mt-1">
+                      <div class="relative flex-1">
+                        <input id="coJarakInput" type="number" step="0.1" min="0.1" max="50" class="input font-bold text-base pr-12 min-h-[3rem]" placeholder="Contoh: 1.5 atau 3.5">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 font-extrabold text-slate-400">KM</span>
+                      </div>
+                      <button type="button" id="coJarakCalcBtn" class="btn btn-primary min-h-[3rem] px-3.5 text-sm font-bold">
+                        Hitung Ongkir
+                      </button>
+                    </div>
+                  </label>
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5" id="coDistPresets">
+                    <span class="text-xs font-bold text-slate-500 mr-1">Simulasi Cepat:</span>
+                    <button type="button" class="preset-dist-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold hover:border-brand-500 hover:text-brand-700" data-dist="1.5">1.5 KM (Rp0)</button>
+                    <button type="button" class="preset-dist-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold hover:border-brand-500 hover:text-brand-700" data-dist="2.0">2.0 KM (Rp0)</button>
+                    <button type="button" class="preset-dist-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold hover:border-brand-500 hover:text-brand-700" data-dist="2.5">2.5 KM (Rp5.000)</button>
+                    <button type="button" class="preset-dist-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold hover:border-brand-500 hover:text-brand-700" data-dist="3.5">3.5 KM (Rp10.000)</button>
+                    <button type="button" class="preset-dist-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold hover:border-brand-500 hover:text-brand-700" data-dist="5.0">5.0 KM (Rp15.000)</button>
+                  </div>
+                  <p class="field-hint mt-2 text-xs text-slate-500">
+                    Aturan Ongkir: <strong>≤ 2 KM = Rp 0 (Gratis)</strong>. Melebihi 2 KM dikenakan <strong>Rp 5.000 / KM</strong> untuk setiap kilometer tambahan.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Metode Pembayaran Lengkap -->
+            <div class="mt-4 space-y-3">
+              <div>
+                <span class="label">Pilih Metode Pembayaran</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5" id="coPaymentMethodCards">
+                  <button type="button" class="pay-method-btn active flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-brand-600 bg-brand-50/70 text-brand-900 transition text-left" data-pay-val="qris">
+                    <span data-icon="qr-code" data-icon-class="w-6 h-6 text-brand-700"></span>
+                    <span class="text-xs font-extrabold mt-1.5 text-center leading-tight">QRIS Instant</span>
+                    <span class="text-[10px] text-slate-500 font-semibold">Otomatis EMV</span>
+                  </button>
+                  <button type="button" class="pay-method-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 transition text-left" data-pay-val="transfer">
+                    <span data-icon="credit-card" data-icon-class="w-6 h-6 text-slate-600"></span>
+                    <span class="text-xs font-extrabold mt-1.5 text-center leading-tight">Transfer Bank</span>
+                    <span class="text-[10px] text-slate-500 font-semibold">BCA/Mandiri/BRI</span>
+                  </button>
+                  <button type="button" class="pay-method-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 transition text-left" data-pay-val="ewallet">
+                    <span data-icon="smartphone" data-icon-class="w-6 h-6 text-slate-600"></span>
+                    <span class="text-xs font-extrabold mt-1.5 text-center leading-tight">E-Wallet</span>
+                    <span class="text-[10px] text-slate-500 font-semibold">GoPay/OVO/Dana</span>
+                  </button>
+                  <button type="button" class="pay-method-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 transition text-left" data-pay-val="cod">
+                    <span data-icon="banknote" data-icon-class="w-6 h-6 text-slate-600"></span>
+                    <span class="text-xs font-extrabold mt-1.5 text-center leading-tight">COD (Tunai)</span>
+                    <span class="text-[10px] text-slate-500 font-semibold">Bayar di Tempat</span>
+                  </button>
+                </div>
+                <input type="hidden" id="coMetodeBayar" value="qris">
+              </div>
+
+              <!-- Detail info box untuk metode bayar terpilih -->
+              <div id="coPaymentDetailBox" class="rounded-2xl border border-brand-200 bg-brand-50/40 p-4">
+                <!-- QRIS Info -->
+                <div id="coPayPanel-qris" class="space-y-2">
+                  <div class="flex items-center gap-2">
+                    <span class="badge badge-emerald">QRIS Dinamis</span>
+                    <span class="text-xs font-bold text-slate-600">Standar EMV TLV + CRC16</span>
+                  </div>
+                  <p class="text-sm text-slate-700 leading-relaxed">
+                    Barcode QRIS dinamis akan langsung dibuat sesuai total pembayaran (termasuk ongkir). Anda dapat men-scan kode tersebut menggunakan m-banking (BCA, Livin Mandiri, BRImo) atau aplikasi e-wallet (GoPay, OVO, Dana, ShopeePay).
+                  </p>
+                </div>
+
+                <!-- Transfer Bank Info -->
+                <div id="coPayPanel-transfer" class="hidden space-y-3">
+                  <div class="flex items-center gap-2">
+                    <span class="badge badge-brand">Transfer Bank</span>
+                    <span class="text-xs font-bold text-slate-600">Pilih Rekening Tujuan:</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2" id="coBankSelector">
+                    <button type="button" class="bank-pill-btn active rounded-xl border-2 border-brand-700 bg-white p-2 text-center text-xs font-extrabold text-brand-900" data-bank="BCA">BCA</button>
+                    <button type="button" class="bank-pill-btn rounded-xl border-2 border-slate-200 bg-white p-2 text-center text-xs font-bold text-slate-600" data-bank="MANDIRI">Mandiri</button>
+                    <button type="button" class="bank-pill-btn rounded-xl border-2 border-slate-200 bg-white p-2 text-center text-xs font-bold text-slate-600" data-bank="BRI">BRI</button>
+                  </div>
+                  <div class="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs text-slate-500 font-semibold">Bank: <strong id="coBankNama" class="text-slate-800">BCA</strong></span>
+                      <button type="button" id="coCopyRekBtn" class="btn btn-outline btn-sm !py-1 text-xs font-bold text-brand-700">
+                        <span data-icon="copy" data-icon-class="w-3.5 h-3.5"></span> Salin Nomor Rekening
+                      </button>
+                    </div>
+                    <div>
+                      <p class="text-xs text-slate-400">Nomor Rekening Tujuan:</p>
+                      <p id="coBankNomor" class="font-mono text-lg font-extrabold text-brand-950 tracking-wider">8410928371</p>
+                      <p class="text-xs text-slate-500 mt-0.5">a.n. <span id="coBankAn" class="font-bold text-slate-800">Warung Bhakti Karya / Budi Santoso</span></p>
+                    </div>
+                  </div>
+                  <p class="text-xs text-slate-500">Transfer tepat sesuai total bayar. Simpan bukti transfer untuk dikonfirmasi melalui WhatsApp toko.</p>
+                </div>
+
+                <!-- E-Wallet Info -->
+                <div id="coPayPanel-ewallet" class="hidden space-y-3">
+                  <div class="flex items-center gap-2">
+                    <span class="badge badge-brand">E-Wallet</span>
+                    <span class="text-xs font-bold text-slate-600">Pilih E-Wallet:</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1.5" id="coWalletSelector">
+                    <button type="button" class="wallet-pill-btn active rounded-xl border-2 border-brand-700 bg-white p-2 text-center text-xs font-extrabold text-brand-900" data-wallet="GOPAY">GoPay</button>
+                    <button type="button" class="wallet-pill-btn rounded-xl border-2 border-slate-200 bg-white p-2 text-center text-xs font-bold text-slate-600" data-wallet="OVO">OVO</button>
+                    <button type="button" class="wallet-pill-btn rounded-xl border-2 border-slate-200 bg-white p-2 text-center text-xs font-bold text-slate-600" data-wallet="DANA">DANA</button>
+                    <button type="button" class="wallet-pill-btn rounded-xl border-2 border-slate-200 bg-white p-2 text-center text-xs font-bold text-slate-600" data-wallet="SHOPEEPAY">ShopeePay</button>
+                  </div>
+                  <div class="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs text-slate-500 font-semibold">Tujuan: <strong id="coWalletNama" class="text-slate-800">GoPay</strong></span>
+                      <button type="button" id="coCopyWalletBtn" class="btn btn-outline btn-sm !py-1 text-xs font-bold text-brand-700">
+                        <span data-icon="copy" data-icon-class="w-3.5 h-3.5"></span> Salin Nomor HP
+                      </button>
+                    </div>
+                    <div>
+                      <p class="text-xs text-slate-400">Nomor HP Merchant:</p>
+                      <p id="coWalletNomor" class="font-mono text-lg font-extrabold text-brand-950 tracking-wider">0812-3456-7890</p>
+                      <p class="text-xs text-slate-500 mt-0.5">a.n. <span id="coWalletAn" class="font-bold text-slate-800">Warung Bhakti Karya</span></p>
+                    </div>
+                  </div>
+                  <p class="text-xs text-slate-500">Buka aplikasi e-wallet Anda, kirim saldo ke nomor HP di atas sejumlah total bayar.</p>
+                </div>
+
+                <!-- COD Info -->
+                <div id="coPayPanel-cod" class="hidden space-y-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="badge badge-emerald">COD (Bayar di Tempat)</span>
+                  </div>
+                  <p class="text-sm text-slate-700 leading-relaxed">
+                    Bayar langsung secara tunai saat barang diterima dari kurir atau saat Anda mengambil barang di toko. Mohon sediakan uang pas bila memungkinkan.
+                  </p>
+                </div>
+              </div>
+
+              <label class="block">
+                <span class="label">Catatan pesanan (opsional)</span>
+                <input id="coCatatan" class="input min-h-[3rem] font-medium" placeholder="Contoh: titip ke satpam, rumah cat biru pagar hitam">
+              </label>
+            </div>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <div class="flex items-center gap-2">
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-700 text-sm font-extrabold text-white">3</span>
+              <h2 class="text-lg font-extrabold">Periksa & buat pesanan</h2>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="block">
+                <span class="label">Pakai voucher poin (opsional)</span>
+                <select id="coVoucher" class="select min-h-[3rem] font-semibold">
+                  <option value="">Tidak pakai voucher</option>
+                </select>
+                <span id="coVoucherNote" class="field-hint"></span>
+              </label>
+              <div class="block">
+                <span class="label">Kode promo umum (opsional)</span>
+                <div class="flex gap-2">
+                  <input id="coKodePromo" class="input uppercase min-h-[3rem] font-bold" placeholder="Contoh: HEMAT10" autocomplete="off">
+                  <button type="button" id="coApplyKode" class="btn btn-outline min-h-[3rem] px-4 font-bold">Pakai</button>
+                </div>
+                <span id="coPromoNote" class="field-hint"></span>
+              </div>
+            </div>
+            <div id="coFreeProgressWrap" class="mt-4 hidden rounded-xl bg-amber-50 p-3">
+              <p id="coFreeText" class="text-sm font-bold text-amber-900"></p>
+              <div class="progress-track mt-2"><div id="coFreeProgress" class="progress-fill" style="width:0%"></div></div>
+            </div>
+            <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5">
+              <div class="sum-row"><span class="text-slate-500 font-semibold">Subtotal</span><span id="coSubtotal" class="font-bold">Rp 0</span></div>
+              <div class="sum-row"><span class="text-slate-500 font-semibold">Diskon promo</span><span id="coDiskonPromo" class="font-bold text-emerald-700">Rp 0</span></div>
+              <div class="sum-row"><span class="text-slate-500 font-semibold">Voucher</span><span id="coDiskonVoucher" class="font-bold text-emerald-700">Rp 0</span></div>
+              <div id="coKodeRow" class="sum-row hidden"><span class="text-slate-500 font-semibold">Kode promo</span><span id="coDiskonKode" class="font-bold text-emerald-700">Rp 0</span></div>
+              <div class="sum-row"><span class="text-slate-500 font-semibold" id="coOngkirLabel">Ongkos Kirim</span><span id="coOngkir" class="font-bold">Rp 0</span></div>
+              <div class="sum-row total"><span>Total bayar</span><span id="coTotal" class="text-xl font-extrabold text-brand-950">Rp 0</span></div>
+            </div>
+            <div id="coRingkas" class="mt-3 text-sm text-slate-500 font-medium"></div>
+            <button type="button" id="coSubmitBtn" class="btn btn-primary btn-lg mt-4 w-full text-base font-extrabold">
+              Buat Pesanan <span data-icon="check-circle" data-icon-class="w-5 h-5"></span>
+            </button>
+            <button type="button" id="coWaBtn" class="btn btn-wa mt-2 w-full min-h-[3rem] text-base font-extrabold">
+              <span data-icon="whatsapp" data-icon-class="w-5 h-5"></span> Pesan via WhatsApp
+            </button>
+            <p class="mt-2 text-center text-xs text-slate-400">Pesan via WhatsApp tetap dicatat di toko, lalu membuka chat WhatsApp berisi rincian pesanan.</p>
+          </div>
+        </div>
+
+        <aside class="card p-4 sm:p-5 lg:sticky lg:top-24">
+          <h2 class="text-lg font-extrabold">Barang Anda</h2>
+          <div id="coItems" class="mt-3 space-y-2"></div>
+          <div class="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-900">
+            <p class="flex items-center gap-1.5 font-extrabold"><span data-icon="coins" data-icon-class="w-4 h-4"></span> Poin setelah pesanan selesai</p>
+            <p id="coPoinEstimasi" class="mt-1 font-bold">0 poin</p>
+            <p class="mt-1 text-xs text-brand-800/80">Poin diberikan saat pesanan berstatus “Tiba di Lokasi”.</p>
+          </div>
+          <a href="tel:081234567890" class="btn btn-ghost mt-2 w-full text-sm font-bold min-h-[2.75rem]"><span data-icon="phone" data-icon-class="w-4 h-4"></span> Butuh bantuan? Telepon toko</a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================= PESANAN ============================= -->
+    <section id="view-pesanan" data-page-view="pesanan" class="page-view hidden">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 class="page-title">Pesanan saya</h1>
+          <p class="mt-1 text-sm text-slate-500">Pantau status dan pesan lagi dengan satu ketukan.</p>
+        </div>
+        <button type="button" id="orderRefreshBtn" class="btn btn-outline min-h-[2.75rem] px-3 text-sm"><span data-icon="refresh" data-icon-class="w-4 h-4"></span> Segarkan</button>
+      </div>
+
+      <div class="card mt-4 p-4 sm:p-5">
+        <form id="trackForm" class="flex flex-col gap-2 sm:flex-row">
+          <label class="flex-1">
+            <span class="label">Cari nomor nota atau no. WhatsApp</span>
+            <input id="trackNota" class="input font-mono uppercase min-h-[3rem] font-bold" placeholder="WGK-XXXXXX-XXXX" autocomplete="off">
+          </label>
+          <button type="submit" class="btn btn-primary min-h-[3rem] px-5 sm:self-end font-extrabold"><span data-icon="search" data-icon-class="w-4 h-4"></span> Lacak</button>
+        </form>
+        <div id="trackResult" class="mt-3"></div>
+      </div>
+
+      <div id="orderList" class="mt-4 space-y-3"></div>
+      <div id="orderEmpty" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white/70 px-5 py-12 text-center">
+        <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600"><span data-icon="receipt" data-icon-class="w-7 h-7"></span></div>
+        <h2 class="mt-3 text-lg font-extrabold">Belum ada pesanan</h2>
+        <p class="mt-1 text-sm text-slate-500">Pesanan yang Anda buat akan muncul di sini.</p>
+        <button type="button" data-page="beranda" class="btn btn-primary mt-4 font-bold">Mulai belanja</button>
+      </div>
+    </section>
+
+    <!-- ============================== AKUN ============================== -->
+    <section id="view-akun" data-page-view="akun" class="page-view hidden">
+      <div>
+        <h1 class="page-title">Akun & bantuan</h1>
+        <p class="mt-1 text-sm text-slate-500">Simpan data sekali, belanja berikutnya lebih cepat.</p>
+      </div>
+
+      <div class="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr] lg:items-start">
+        <div class="space-y-4">
+          <div class="card p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-2">
+              <h2 class="text-lg font-extrabold">Data saya</h2>
+              <span id="acTipe" class="badge badge-slate">Pelanggan umum</span>
+            </div>
+            <form id="profileForm" class="mt-3 grid gap-3 sm:grid-cols-2">
+              <label class="block">
+                <span class="label">Nama lengkap</span>
+                <input id="acNama" class="input min-h-[3rem] font-semibold" autocomplete="name" placeholder="Nama Anda">
+              </label>
+              <label class="block">
+                <span class="label">Nomor WhatsApp</span>
+                <input id="acTelepon" class="input min-h-[3rem] font-semibold" inputmode="tel" autocomplete="tel" placeholder="0812xxxxxxx">
+              </label>
+              <label class="block sm:col-span-2">
+                <span class="label">Alamat</span>
+                <textarea id="acAlamat" class="textarea min-h-[5rem] font-medium" autocomplete="street-address" placeholder="Alamat lengkap untuk pengantaran"></textarea>
+              </label>
+              <label class="block sm:col-span-2">
+                <span class="label">Kelurahan</span>
+                <select id="acKelurahan" class="select min-h-[3rem] font-semibold"></select>
+              </label>
+              <button type="submit" class="btn btn-primary sm:col-span-2 min-h-[3rem] font-bold">
+                <span data-icon="save" data-icon-class="w-4 h-4"></span> Simpan data saya
+              </button>
+            </form>
+            <p class="mt-2 text-xs text-slate-400">Data disimpan di perangkat ini dan dikirim ke toko saat memesan.</p>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="brand-gradient p-4 text-white">
+              <p class="text-sm font-semibold text-brand-100">Poin saya</p>
+              <div class="mt-1 flex items-end gap-2">
+                <span id="acPoin" class="font-display text-4xl font-extrabold">0</span>
+                <span class="pb-1 text-sm font-bold text-brand-100">poin</span>
+              </div>
+              <p id="acProgressText" class="mt-1 text-sm text-brand-50">Tukar poin jadi voucher belanja.</p>
+              <div class="progress-track mt-2 bg-white/20"><div id="acProgressBar" class="progress-fill" style="width:0%"></div></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 p-3">
+              <button type="button" id="acOpenPoin" class="btn btn-primary min-h-[2.75rem] font-bold"><span data-icon="gift" data-icon-class="w-4 h-4"></span> Poin Saya</button>
+              <button type="button" id="acOpenVoucher" class="btn btn-outline min-h-[2.75rem] font-bold"><span data-icon="tag" data-icon-class="w-4 h-4"></span> Voucher <span id="acVoucherCount" class="badge badge-emerald">0</span></button>
+            </div>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-lg font-extrabold">Belanja Bulanan</h2>
+              <span class="badge badge-amber">Hemat waktu</span>
+            </div>
+            <p class="mt-1 text-sm text-slate-500">Simpan isi keranjang sebagai daftar rutin, lalu pesan ulang sekali klik.</p>
+            <div id="routineList" class="mt-3 space-y-2"></div>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Voucher saya</h2>
+            <div id="accountVouchers" class="mt-3 space-y-2"></div>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Kabar stok</h2>
+            <p class="mt-1 text-sm text-slate-500">Barang yang Anda minta dikabari saat tersedia.</p>
+            <div id="accountAlerts" class="mt-3 space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Ukuran huruf</h2>
+            <p class="mt-1 text-sm text-slate-500">Pilih yang paling nyaman dibaca. Pilihan tersimpan otomatis.</p>
+            <div id="accountFontControl" class="mt-3 grid grid-cols-3 gap-2">
+              <button type="button" data-font="100" class="btn btn-outline flex-col gap-0.5 py-2.5 min-h-[3.25rem]"><span class="text-base font-extrabold">Biasa</span><span class="text-xs font-semibold text-slate-500">100%</span></button>
+              <button type="button" data-font="125" class="btn btn-outline flex-col gap-0.5 py-2.5 min-h-[3.25rem]"><span class="text-lg font-extrabold">Besar</span><span class="text-xs font-semibold text-slate-500">125%</span></button>
+              <button type="button" data-font="150" class="btn btn-outline flex-col gap-0.5 py-2.5 min-h-[3.25rem]"><span class="text-xl font-extrabold">Paling Besar</span><span class="text-xs font-semibold text-slate-500">150%</span></button>
+            </div>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Butuh bantuan?</h2>
+            <p class="mt-1 text-sm text-slate-500">Tanya stok, ongkir, atau cara pesan. Kami balas lewat WhatsApp.</p>
+            <a id="waHelpBtn" href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="btn btn-wa mt-3 w-full min-h-[3rem] text-base font-extrabold">
+              <span data-icon="whatsapp" data-icon-class="w-5 h-5"></span> Chat WhatsApp toko
+            </a>
+            <a href="tel:081234567890" class="btn btn-outline mt-2 w-full min-h-[3rem] font-bold"><span data-icon="phone" data-icon-class="w-4 h-4"></span> Telepon toko</a>
+            <button type="button" id="btnTour" class="btn btn-ghost mt-2 w-full text-sm font-bold min-h-[2.75rem]"><span data-icon="book-open" data-icon-class="w-4 h-4"></span> Ulangi panduan singkat</button>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Info toko</h2>
+            <div class="mt-2 space-y-1.5 text-sm text-slate-600">
+              <p class="flex gap-2"><span data-icon="map-pin" data-icon-class="w-4 h-4 flex-shrink-0 text-brand-600"></span><span id="acStoreAddress">Cilangkap, Tapos, Kota Depok</span></p>
+              <p class="flex gap-2"><span data-icon="clock" data-icon-class="w-4 h-4 flex-shrink-0 text-brand-600"></span><span id="acStoreHours">Setiap hari, 07.30–18.00 WIB</span></p>
+              <p class="flex gap-2"><span data-icon="truck" data-icon-class="w-4 h-4 flex-shrink-0 text-brand-600"></span><span>Gratis ongkir radius 2 km dengan belanja minimum.</span></p>
+            </div>
+            <a id="acMapsBtn" href="https://maps.app.goo.gl/oQD955KTAzeFj8sV7" target="_blank" rel="noopener" class="btn btn-outline mt-3 w-full text-sm font-bold min-h-[2.75rem]"><span data-icon="map" data-icon-class="w-4 h-4"></span> Lihat lokasi toko di Maps</a>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Mode demo</h2>
+            <p id="demoModeText" class="mt-1 text-sm text-slate-500">Data disimpan di perangkat ini.</p>
+            <button type="button" id="btnResetDemo" class="btn btn-danger-soft mt-3 w-full text-sm font-bold min-h-[2.75rem]"><span data-icon="refresh-cw" data-icon-class="w-4 h-4"></span> Kembalikan data contoh</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ POIN SAYA ============================ -->
+    <section id="view-poin" data-page-view="poin" class="page-view hidden">
+      <button type="button" data-page="akun" class="btn btn-ghost min-h-[2.75rem] px-2 text-sm font-bold"><span data-icon="arrow-left" data-icon-class="w-4 h-4"></span> Kembali ke Akun</button>
+      <div class="mt-2">
+        <h1 class="page-title">Poin Saya</h1>
+        <p class="mt-1 text-sm text-slate-500">Tukar poin menjadi voucher belanja. Voucher hanya untuk akun Anda.</p>
+      </div>
+
+      <div class="mt-4 grid gap-4 lg:grid-cols-[1fr_1.3fr] lg:items-start">
+        <div class="space-y-4">
+          <div class="brand-gradient rounded-3xl p-5 text-white">
+            <p class="text-sm font-semibold text-brand-100">Saldo poin</p>
+            <div class="mt-1 flex items-end gap-2"><span id="ptPoin" class="font-display text-5xl font-extrabold">0</span><span class="pb-1.5 text-base font-bold text-brand-100">poin</span></div>
+            <p id="ptProgressText" class="mt-2 text-sm text-brand-50">Belanja untuk mengumpulkan poin.</p>
+            <div class="progress-track mt-2 bg-white/20"><div id="ptProgressBar" class="progress-fill" style="width:0%"></div></div>
+            <p class="mt-3 text-xs text-brand-100/90">1 poin per Rp10.000 belanja barang (tanpa ongkir). Poin masuk saat pesanan tiba.</p>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Voucher saya</h2>
+            <div id="ptVouchers" class="mt-3 space-y-2"></div>
+          </div>
+
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-lg font-extrabold">Riwayat poin</h2>
+            <div id="ptHistory" class="mt-3 space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="card p-4 sm:p-5">
+          <h2 class="text-lg font-extrabold">Tukar poin</h2>
+          <p class="mt-1 text-sm text-slate-500">Pilih voucher. Poin langsung dipotong dan voucher masuk ke akun Anda.</p>
+          <div id="ptKatalog" class="mt-3 space-y-3"></div>
+          <p id="ptNoProfile" class="hidden rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">Isi nama dan nomor WhatsApp di halaman Akun dulu, lalu kembali ke sini.</p>
+          <button type="button" data-page="akun" class="btn btn-outline mt-4 w-full font-bold">Kembali ke Akun</button>
+        </div>
+      </div>
     </section>
   </main>
 
-  <!-- Custom JavaScript -->
-  <script src="js/script.js"></script>
+  <!-- Footer Pembeli (TIDAK ADA LINK ADMIN) -->
+  <footer class="no-print mt-12 border-t border-slate-200 bg-white pb-24 pt-10 md:pb-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6">
+      <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <div class="flex items-center gap-3">
+            <img src="img/Logo Bhaktikarya.jpeg" alt="Logo Bhakti Karya" class="h-12 w-12 rounded-xl object-contain bg-white border border-brand-100 shadow-sm p-0.5">
+            <div>
+              <span class="block font-display text-lg font-extrabold text-brand-950">Bhakti Karya</span>
+              <span class="block text-xs font-semibold text-slate-500">Grosir Lengkap, Harga Bersahabat</span>
+            </div>
+          </div>
+          <p class="mt-3 text-sm text-slate-600 leading-relaxed">
+            Melayani belanja sembako, minuman, snack, dan kebutuhan harian warga Cilangkap, Tapos, Depok. Antar sampai ke rumah atau ambil di toko.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-extrabold uppercase tracking-wider text-brand-800">Navigasi Belanja</h4>
+          <ul class="mt-3 space-y-2 text-sm">
+            <li><button type="button" data-page="beranda" class="text-slate-600 hover:text-brand-700 font-semibold">Beranda</button></li>
+            <li><button type="button" data-page="katalog" class="text-slate-600 hover:text-brand-700 font-semibold">Katalog Produk</button></li>
+            <li><button type="button" data-page="promo" class="text-slate-600 hover:text-brand-700 font-semibold">Promo Spesial</button></li>
+            <li><button type="button" data-page="checkout" class="text-slate-600 hover:text-brand-700 font-semibold">Checkout</button></li>
+            <li><button type="button" data-page="keranjang" class="text-slate-600 hover:text-brand-700 font-semibold">Keranjang Belanja</button></li>
+            <li><button type="button" data-page="pesanan" class="text-slate-600 hover:text-brand-700 font-semibold">Lacak & Riwayat Pesanan</button></li>
+            <li><button type="button" data-page="akun" class="text-slate-600 hover:text-brand-700 font-semibold">Profil & Poin Belanja</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-extrabold uppercase tracking-wider text-brand-800">Info Layanan</h4>
+          <ul class="mt-3 space-y-2 text-sm text-slate-600">
+            <li><span class="font-bold text-slate-800">Lokasi:</span> Cilangkap, Tapos, Kota Depok</li>
+            <li><span class="font-bold text-slate-800">Jam Buka:</span> Setiap hari 07.30 – 18.00 WIB</li>
+            <li><span class="font-bold text-slate-800">Ongkos Kirim:</span> Gratis ≤ 2 KM, Rp 5.000 / KM tambahan</li>
+            <li><button type="button" data-page="katalog" class="text-brand-700 font-bold hover:underline">Semua Produk Grosir</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-extrabold uppercase tracking-wider text-brand-800">Bantuan & Kontak CS</h4>
+          <p class="mt-3 text-sm text-slate-600 leading-relaxed">Punya pertanyaan seputar pesanan atau ketersediaan stok barang? Hubungi layanan pelanggan kami via WhatsApp.</p>
+          <a href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="btn btn-wa btn-sm mt-3 inline-flex items-center gap-1.5 font-bold">
+            <span data-icon="whatsapp" data-icon-class="w-4 h-4"></span> Chat WhatsApp Toko
+          </a>
+        </div>
+      </div>
+      <div class="mt-8 border-t border-slate-100 pt-6 text-center text-xs text-slate-500">
+        &copy; 2026 Warung Grosir Bhakti Karya Cilangkap, Depok. Seluruh hak cipta dilindungi.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bottom navigation mobile -->
+  <nav id="bottomNav" class="bottom-nav no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/97 backdrop-blur md:hidden" aria-label="Menu bawah">
+    <div class="mx-auto grid max-w-lg grid-cols-5 items-end px-1 pb-1 pt-1">
+      <button type="button" class="mobile-nav-item active" data-page="beranda">
+        <span data-icon="home" data-icon-class="w-6 h-6"></span>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-page="katalog">
+        <span data-icon="package" data-icon-class="w-6 h-6"></span>
+        <span>Katalog</span>
+      </button>
+      <button type="button" class="mobile-nav-item relative" data-page="keranjang">
+        <span data-icon="cart" data-icon-class="w-6 h-6"></span>
+        <span>Keranjang</span>
+        <span id="navCartBadge" class="absolute right-1 top-0 hidden min-w-[1.25rem] rounded-full bg-rose-600 px-1 py-0.5 text-center text-[11px] font-extrabold leading-none text-white">0</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-page="pesanan">
+        <span data-icon="receipt" data-icon-class="w-6 h-6"></span>
+        <span>Pesanan</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-page="akun">
+        <span data-icon="user" data-icon-class="w-6 h-6"></span>
+        <span>Profil</span>
+      </button>
+    </div>
+  </nav>
+
+  <a id="floatingWa" href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="no-print fixed bottom-[5.4rem] right-3 z-30 inline-flex min-h-[3rem] items-center gap-1.5 rounded-full bg-[#25d366] px-3.5 py-2.5 text-sm font-extrabold text-[#073b1e] shadow-lg md:bottom-5 md:right-5">
+    <span data-icon="whatsapp" data-icon-class="w-5 h-5"></span> Butuh Bantuan?
+  </a>
+
+  <!-- Product detail modal -->
+  <div id="productModal" data-modal class="modal-overlay hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Detail barang">
+    <div class="modal-backdrop" data-close-modal="productModal"></div>
+    <div class="modal-panel absolute inset-0 mx-auto my-auto flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl sm:inset-4 sm:my-4">
+      <div id="productModalBody" class="modal-scroll flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Success modal -->
+  <div id="successModal" data-modal class="modal-overlay hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Pesanan berhasil">
+    <div class="modal-backdrop" data-close-modal="successModal"></div>
+    <div class="modal-panel absolute inset-x-0 bottom-0 mx-auto max-h-[92vh] w-full max-w-lg overflow-hidden rounded-t-2xl sm:my-auto sm:rounded-2xl">
+      <div id="successContent" class="modal-scroll max-h-[92vh]"></div>
+    </div>
+  </div>
+
+  <!-- Stock alert modal -->
+  <div id="alertModal" data-modal class="modal-overlay hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Kabari saya saat tersedia">
+    <div class="modal-backdrop" data-close-modal="alertModal"></div>
+    <div class="modal-panel absolute inset-x-0 bottom-0 mx-auto w-full max-w-md overflow-hidden rounded-t-2xl sm:my-auto sm:rounded-2xl">
+      <form id="alertForm" class="p-5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold">Kabari saya saat tersedia</h2>
+            <p id="alertProdukNama" class="mt-1 text-sm text-slate-500">—</p>
+          </div>
+          <button type="button" data-close-modal="alertModal" class="btn btn-ghost btn-icon" aria-label="Tutup"><span data-icon="x" data-icon-class="w-5 h-5"></span></button>
+        </div>
+        <input type="hidden" id="alertProdukId">
+        <label class="mt-4 block"><span class="label">Nama</span><input id="alertNama" class="input min-h-[3rem]" placeholder="Nama Anda" required></label>
+        <label class="mt-3 block"><span class="label">Nomor WhatsApp</span><input id="alertTelepon" class="input min-h-[3rem]" inputmode="tel" placeholder="0812xxxxxxx" required></label>
+        <button type="submit" class="btn btn-primary mt-4 w-full min-h-[3rem] font-bold"><span data-icon="bell" data-icon-class="w-4 h-4"></span> Kabari Saya</button>
+        <p class="mt-2 text-center text-xs text-slate-400">Kami kirim WhatsApp sekali saat barang masuk lagi.</p>
+      </form>
+    </div>
+  </div>
+
+  <div id="tourRoot"></div>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Client-side only scripts (TANPA SCRIPT ADMIN) -->
+  <script src="js/config.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/mock-seed.js"></script>
+  <script src="js/mock-db.js"></script>
+  <script src="js/mock-checkout.js"></script>
+  <script src="js/mock-orders.js"></script>
+  <script src="js/app-core.js"></script>
+  <script src="js/app-views.js"></script>
+  <script src="js/app-checkout.js"></script>
+  <script>window.WGK.App.init();</script>
 </body>
 </html>

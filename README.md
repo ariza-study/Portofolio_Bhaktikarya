@@ -1,33 +1,85 @@
 # Portofolio_Bhaktikarya
 
-Repositori proyek web statis untuk **Portofolio Bhaktikarya**. Proyek ini dirancang dengan struktur ringan berbasis HTML5, Tailwind CSS (via CDN), CSS kustom, dan Vanilla JavaScript sehingga mudah dibuka, dikembangkan, dan dipahami oleh developer maupun AI tanpa proses build atau instalasi `node_modules`.
+Aplikasi web e-commerce & manajemen operasional untuk **Warung Grosir Bhakti Karya** (Cilangkap, Tapos, Kota Depok). Proyek ini dibangun sebagai situs statis tanpa build tool atau `node_modules` menggunakan HTML5, Tailwind CSS (CDN), CSS3 kustom, Vanilla JavaScript (`window.WGK`), serta backend opsional berbasis Google Apps Script & Google Sheets.
+
+## Arsitektur Utama
+
+1. **Halaman Pembeli / Storefront (`index.html`)**
+   - Katalog produk grosir dengan pencarian, filter kategori, pengurutan, dan halaman promo.
+   - Keranjang belanja, rutinitas *Belanja Bulanan*, poin loyalitas, voucher, dan kode promo.
+   - Checkout 3 langkah dengan perhitungan ongkir berbasis jarak/zona kelurahan, pilihan metode pembayaran (QRIS dinamis, Transfer Bank, E-Wallet, COD), integrasi pesan via WhatsApp, pelacakan nota pesanan, serta alert stok habis.
+2. **Konsol Pemilik / Admin (`admin.html`)**
+   - Akses berbasis PIN (`ADMIN_PIN` di `js/config.js`, default demo `1234`) dan kunci API (`ADMIN_KEY`).
+   - Dashboard ringkasan harian, manajemen pesanan, inventori & stok live, katalog produk, promo produk, voucher & kode promo, bon pelanggan, data pelanggan, alert stok, log mutasi & rekonsiliasi stok, serta pengaturan toko & cadangan data.
+   - *(Catatan: tautan `daftar-harga.html` di panel admin merujuk ke halaman cetak harga yang script pendukungnya berada di `js/daftar-harga.js`, namun file HTML-nya belum disertakan dalam paket aset saat ini).*
+3. **Backend Google Apps Script (`apps-script/Code.gs`)**
+   - Web App API untuk Google Spreadsheet yang menangani validasi transaksi, perhitungan ulang harga/ongkir/diskon/poin di sisi server, stok live, bon, dan backup spreadsheet.
+   - Mode **Live** aktif saat `API_URL` pada `js/config.js` terisi URL Web App `/exec`.
+   - Mode **Demo** (berbasis `localStorage` browser) dapat dijalankan kapan saja dengan mengakses `?demo=1` pada URL atau mengosongkan `API_URL`.
 
 ## Struktur Folder
 
 ```text
 Portofolio_Bhaktikarya/
+├── apps-script/
+│   └── Code.gs              # Backend API Google Apps Script & Google Sheets
 ├── css/
-│   └── style.css      # Styling kustom tambahan
+│   ├── app.css              # Stylesheet utama aplikasi (tema, komponen, font scaling)
+│   └── style.css            # Stylesheet tambahan
+├── docs/
+│   ├── ACTION-PLAN.md       # Rencana kerja pengembangan dan struktur proyek
+│   ├── API.md               # Kontrak API frontend-backend dan panduan deploy Apps Script
+│   ├── ASUMSI.md            # Asumsi bisnis, aturan pembulatan, dan batasan sistem
+│   ├── BACKLOG.md           # Daftar fitur, backlog, dan status sprint
+│   └── PANDUAN-OWNER.md     # Panduan operasional untuk pemilik toko
+├── img/
+│   ├── Logo Bhaktikarya.jpeg # Logo Warung Grosir Bhakti Karya
+│   └── placeholder.svg      # Gambar cadangan (fallback) jika gambar produk tidak tersedia
 ├── js/
-│   └── script.js      # Logika interaktif JavaScript
-├── .gitignore         # Daftar file/folder yang diabaikan Git
-├── index.html         # Halaman utama aplikasi
-└── README.md          # Dokumentasi proyek
+│   ├── admin.js             # Logika antarmuka Konsol Pemilik (admin.html)
+│   ├── api.js               # Adapter komunikasi API (Live HTTP GAS / Demo MockDB)
+│   ├── app-checkout.js      # Logika checkout, ongkir, pembayaran, dan WhatsApp
+│   ├── app-core.js          # State utama, navigasi, profil, dan keranjang storefront
+│   ├── app-views.js         # Rendering katalog, promo, pesanan, poin, dan akun
+│   ├── app.js               # Utilitas/fallback handler tambahan
+│   ├── config.js            # Konfigurasi API_URL, ADMIN_PIN, ADMIN_KEY, dan info toko
+│   ├── daftar-harga.js      # Script halaman daftar harga cetak
+│   ├── demo-data.js         # Data contoh tambahan
+│   ├── icons.js             # Set ikon SVG inline tanpa dependency eksternal
+│   ├── mock-admin.js        # Simulasi endpoint admin untuk mode demo
+│   ├── mock-checkout.js     # Simulasi kalkulasi checkout & promo untuk mode demo
+│   ├── mock-db.js           # Penyimpanan localStorage untuk mode demo
+│   ├── mock-orders.js       # Simulasi manajemen pesanan untuk mode demo
+│   ├── mock-owner.js        # Simulasi fitur pemilik tambahan untuk mode demo
+│   ├── mock-seed.js         # Data awal (seed) untuk mode demo
+│   ├── rules.js             # Aturan bisnis frontend (diskon, ongkir, stok, poin)
+│   ├── tailwind-config.js   # Konfigurasi tema Tailwind
+│   ├── theme-init.js        # Inisialisasi tema & skala huruf
+│   └── utils.js             # Helper format rupiah, tanggal, nomor HP, sanitasi URL gambar
+├── .gitignore               # Daftar file/folder yang diabaikan Git
+├── admin.html               # Halaman Konsol Pemilik
+├── index.html               # Halaman utama pembeli (Storefront)
+└── README.md                # Dokumentasi proyek
 ```
 
-## Teknologi yang Digunakan
+## Dokumentasi Teknis (`docs/`)
 
-- **HTML5** — Struktur semantik halaman web
-- **Tailwind CSS (CDN)** — Utility-first CSS framework tanpa konfigurasi build
-- **CSS3 (`css/style.css`)** — Aturan styling kustom
-- **JavaScript (`js/script.js`)** — Interaktivitas sisi klien
+- [`docs/API.md`](docs/API.md) — Spesifikasi endpoint `GET`/`POST`, mode Demo vs Live, dan langkah deploy Google Apps Script.
+- [`docs/ASUMSI.md`](docs/ASUMSI.md) — Aturan bisnis (`js/rules.js` dan `apps-script/Code.gs`), perhitungan ongkir, diskon, serta `request_id`.
+- [`docs/PANDUAN-OWNER.md`](docs/PANDUAN-OWNER.md) — Panduan penggunaan Konsol Pemilik (`admin.html`) sehari-hari.
+- [`docs/ACTION-PLAN.md`](docs/ACTION-PLAN.md) — Rencana kerja pengembangan dan penataan modul proyek.
+- [`docs/BACKLOG.md`](docs/BACKLOG.md) — Catatan status pengerjaan dan daftar backlog fitur.
 
 ## Cara Menjalankan Proyek
 
-1. **Menggunakan Live Server (Direkomendasikan):**
-   - Buka folder `Portofolio_Bhaktikarya` di VS Code atau editor lain.
-   - Klik kanan pada `index.html` lalu pilih **Open with Live Server**.
-2. **Membuka Langsung di Browser:**
-   - Klik dua kali file `index.html` atau buka URL file lokalnya langsung di browser modern.
-3. **Menggunakan Server Lokal Sederhana (Opsional):**
-   - Jalankan `npx serve .` atau `python -m http.server 8000` di direktori proyek, lalu akses `http://localhost:8000`.
+1. **Menggunakan Live Server / Web Server Lokal (Direkomendasikan):**
+   - Buka folder `Portofolio_Bhaktikarya` di VS Code, klik kanan `index.html`, lalu pilih **Open with Live Server**.
+   - Atau jalankan server lokal dari terminal:
+     ```bash
+     python -m http.server 8000
+     ```
+     Lalu buka `http://localhost:8000/index.html` (storefront) atau `http://localhost:8000/admin.html` (konsol pemilik).
+2. **Menjalankan Mode Demo Offline (Tanpa Server/Spreadsheet):**
+   - Tambahkan `?demo=1` pada URL, misalnya `index.html?demo=1` atau `admin.html?demo=1` (PIN default demo: `1234`).
+3. **Membuka Langsung di Browser:**
+   - Buka file `index.html` atau `admin.html` secara langsung di browser modern.

@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b5940">
+  <meta name="description" content="Konsol Pemilik Warung Grosir Bhakti Karya — Dashboard, inventori/stok, pesanan, katalog produk, dan pengaturan toko.">
+  <title>Konsol Pemilik — Warung Grosir Bhakti Karya</title>
+  <link rel="icon" type="image/jpeg" href="img/Logo Bhaktikarya.jpeg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecf9f3', 100: '#d2f0e1', 200: '#a9e1c9', 300: '#72cbaa', 400: '#3ab188',
+              500: '#1b946d', 600: '#137a58', 700: '#106149', 800: '#0f4e3c', 900: '#0b4032', 950: '#06251d'
+            },
+            cream: '#f7f5ee',
+            ink: '#15241f'
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['Fraunces', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .admin-readable .label { font-size: .95rem; }
+    .admin-readable .field-hint { font-size: .85rem; }
+    .admin-readable .sidebar-link { font-size: .98rem; min-height: 3rem; }
+    .admin-readable .data-table th { font-size: .8rem; }
+    .admin-readable .data-table td { font-size: .95rem; }
+    .admin-readable .badge { font-size: .8rem; }
+    .admin-readable .admin-stat p:first-child { font-size: .9rem; }
+    .quick-action { display: flex; align-items: center; gap: .85rem; width: 100%; text-align: left; border-radius: 1.1rem; border: 1px solid #dfe7e2; background: #fff; padding: 1rem; min-height: 4.5rem; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+    .quick-action:hover { border-color: #8dc4ab; box-shadow: 0 16px 30px -28px rgba(11,89,64,.6); transform: translateY(-1px); }
+    .quick-action .qa-icon { width: 2.9rem; height: 2.9rem; border-radius: .95rem; display: grid; place-items: center; flex-shrink: 0; }
+    .live-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; border-radius: 1rem; padding: .75rem 1rem; font-size: .9rem; font-weight: 700; }
+    .offline-banner { border: 1px solid #fecdd3; background: #fff1f2; color: #9f1239; }
+    .recon-ok { color: #047857; font-weight: 800; }
+    .recon-bad { color: #be123c; font-weight: 800; }
+    .switch { position: relative; width: 3.6rem; height: 2rem; border-radius: 999px; background: #cbd5d0; transition: background .2s ease; flex-shrink: 0; }
+    .switch::after { content: ''; position: absolute; top: .22rem; left: .22rem; width: 1.56rem; height: 1.56rem; border-radius: 999px; background: #fff; box-shadow: 0 2px 7px rgba(0,0,0,.22); transition: transform .2s ease; }
+    .switch.on { background: #137a58; }
+    .switch.on::after { transform: translateX(1.6rem); }
+    .tabs { display: flex; gap: .35rem; flex-wrap: wrap; border-bottom: 1px solid #e6ebe8; }
+    .tab-btn { padding: .75rem 1rem; border-radius: .8rem .8rem 0 0; font-weight: 800; font-size: .95rem; color: #64756e; min-height: 3rem; }
+    .tab-btn.active { background: #ecf9f3; color: #0b5940; box-shadow: inset 0 -3px 0 #137a58; }
+    .muted { color: #64756e; }
+    .pill { display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .25rem .6rem; font-size: .82rem; font-weight: 800; white-space: nowrap; }
+    .scroll-x { overflow-x: auto; }
+    /* Kartu angka tidak boleh memaksa halaman melebar saat huruf diperbesar.
+       Di layar sempit kartu ditumpuk satu kolom agar nominal rupiah tetap utuh. */
+    .admin-stat { min-width: 0; }
+    .admin-stat p { overflow-wrap: anywhere; }
+    @media (max-width: 640px) {
+      .grid:has(> .admin-stat) { grid-template-columns: 1fr !important; }
+    }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-[#f5f6f3] text-ink antialiased admin-readable">
+
+  <!-- ============================== LOGIN ============================== -->
+  <div id="loginScreen" class="min-h-screen hero-bg relative overflow-hidden flex flex-col">
+    <div class="absolute inset-0 hero-dots opacity-40"></div>
+    <div class="relative flex-1 grid place-items-center px-4 py-10">
+      <div class="w-full max-w-md">
+        <div class="text-center mb-6">
+          <a href="index.html" class="inline-flex items-center gap-3">
+            <img src="img/Logo Bhaktikarya.jpeg" alt="Logo Bhakti Karya" class="w-14 h-14 rounded-2xl object-contain bg-white shadow-xl p-1 border border-brand-100 flex-shrink-0">
+            <span class="text-left">
+              <span class="block font-display text-xl font-extrabold text-white">Bhakti Karya</span>
+              <span class="block text-xs uppercase tracking-[.18em] text-emerald-100/60">Warung Grosir • Depok</span>
+            </span>
+          </a>
+        </div>
+
+        <div class="bg-white rounded-[1.75rem] p-6 md:p-8 shadow-2xl">
+          <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 grid place-items-center">
+            <span data-icon="shield" data-icon-class="w-6 h-6"></span>
+          </div>
+          <h1 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-4">Konsol Pemilik</h1>
+          <p class="text-base text-slate-600 mt-2 leading-relaxed">Masukkan PIN untuk mengelola pesanan, stok, promo, dan keuangan toko.</p>
+
+          <form id="loginForm" class="mt-6">
+            <label class="label" for="adminPin">PIN akses</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="shield" data-icon-class="w-5 h-5"></span>
+              <input id="adminPin" type="password" inputmode="numeric" autocomplete="current-password" class="input !pl-11 !pr-12 tracking-[.35em] font-bold" placeholder="••••" maxlength="12" required>
+              <button id="togglePin" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-2.5 text-slate-400 hover:text-slate-600 rounded-lg" aria-label="Tampilkan PIN">
+                <span data-icon="eye" data-icon-class="w-5 h-5"></span>
+              </button>
+            </div>
+            <p id="loginError" class="hidden text-sm font-semibold text-rose-600 mt-2 flex items-center gap-1.5">
+              <span data-icon="alert-triangle" data-icon-class="w-4 h-4"></span>
+              <span>PIN salah. Silakan coba lagi.</span>
+            </p>
+            <button type="submit" class="btn btn-primary w-full mt-4 btn-lg">
+              Masuk ke Konsol
+              <span data-icon="arrow-right" data-icon-class="w-5 h-5"></span>
+            </button>
+          </form>
+
+          <div id="demoPinInfo" class="mt-5 rounded-xl bg-amber-50 border border-amber-100 p-3.5 flex items-start gap-2">
+            <span data-icon="info" data-icon-class="w-5 h-5 text-amber-600 flex-shrink-0"></span>
+            <p class="text-sm text-amber-900 leading-relaxed">Mode demo aktif. PIN default: <strong class="font-mono">1234</strong>. Kunci API: <strong class="font-mono">WGK-ADMIN-2026</strong>.</p>
+          </div>
+
+          <div class="flex items-center justify-between mt-5 pt-5 border-t border-slate-100 text-sm">
+            <a href="index.html" class="font-bold text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">
+              <span data-icon="arrow-left" data-icon-class="w-4 h-4"></span> Kembali ke toko
+            </a>
+            <span class="text-slate-400">Akses terbatas</span>
+          </div>
+        </div>
+        <p class="text-center text-xs text-emerald-100/50 mt-5">PIN adalah lapisan tampilan. API tetap memakai kunci admin di server.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== ADMIN APP ============================== -->
+  <div id="adminApp" class="hidden min-h-screen lg:flex">
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"></div>
+
+    <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-50 w-[18rem] bg-brand-950 text-white transform -translate-x-full transition-transform duration-300 lg:translate-x-0 lg:static lg:flex-shrink-0 lg:h-screen lg:sticky lg:top-0 flex flex-col">
+      <div class="px-5 h-[78px] flex items-center gap-3 border-b border-white/10 flex-shrink-0">
+        <img src="img/Logo Bhaktikarya.jpeg" alt="Logo Bhakti Karya" class="w-10 h-10 rounded-xl object-contain bg-white shadow-sm p-0.5 flex-shrink-0">
+        <div class="min-w-0">
+          <p class="font-display text-lg font-bold leading-tight truncate">Bhakti Karya</p>
+          <p class="text-[11px] uppercase tracking-[.16em] text-emerald-100/50">Konsol Pemilik</p>
+        </div>
+        <button type="button" id="closeSidebar" class="lg:hidden ml-auto p-2 rounded-lg text-emerald-100/70 hover:bg-white/10" aria-label="Tutup menu"><span data-icon="x" data-icon-class="w-5 h-5"></span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-3 py-4 no-scrollbar">
+        <p class="px-3 text-[11px] font-extrabold uppercase tracking-[.16em] text-emerald-100/40 mb-2">Menu Utama</p>
+        <nav class="space-y-1" aria-label="Menu utama">
+          <button type="button" class="sidebar-link active" data-view="hari-ini"><span data-icon="home" data-icon-class="w-5 h-5"></span> Dashboard</button>
+          <button type="button" class="sidebar-link" data-view="pesanan"><span data-icon="clipboard" data-icon-class="w-5 h-5"></span> Pesanan <span id="sideOrderBadge" class="side-badge hidden">0</span></button>
+          <button type="button" class="sidebar-link" data-view="inventori"><span data-icon="boxes" data-icon-class="w-5 h-5"></span> Inventori / Stok</button>
+          <button type="button" class="sidebar-link" data-view="stok-live"><span data-icon="refresh" data-icon-class="w-5 h-5"></span> Stok Live Sheets</button>
+          <button type="button" class="sidebar-link" data-view="katalog"><span data-icon="package" data-icon-class="w-5 h-5"></span> Katalog Produk</button>
+        </nav>
+
+        <p class="px-3 text-[11px] font-extrabold uppercase tracking-[.16em] text-emerald-100/40 mt-4 mb-2">Pemasaran & Keuangan</p>
+        <nav class="space-y-1" aria-label="Pemasaran dan Keuangan">
+          <button type="button" class="sidebar-link" data-view="promo"><span data-icon="percent" data-icon-class="w-5 h-5"></span> Promo Produk</button>
+          <button type="button" class="sidebar-link" data-view="voucher"><span data-icon="gift" data-icon-class="w-5 h-5"></span> Voucher & Kode Promo</button>
+          <button type="button" class="sidebar-link" data-view="bon"><span data-icon="wallet" data-icon-class="w-5 h-5"></span> Bon Pelanggan</button>
+          <button type="button" class="sidebar-link" data-view="pelanggan"><span data-icon="users" data-icon-class="w-5 h-5"></span> Data Pelanggan</button>
+          <button type="button" class="sidebar-link" data-view="alert"><span data-icon="bell" data-icon-class="w-5 h-5"></span> Alert Stok Habis</button>
+          <button type="button" class="sidebar-link" data-view="stoklog"><span data-icon="file-text" data-icon-class="w-5 h-5"></span> Stok & Log Mutasi</button>
+        </nav>
+
+        <p class="px-3 text-[11px] font-extrabold uppercase tracking-[.16em] text-emerald-100/40 mt-4 mb-2">Sistem</p>
+        <nav class="space-y-1" aria-label="Sistem toko">
+          <button type="button" class="sidebar-link" data-view="pengaturan"><span data-icon="settings" data-icon-class="w-5 h-5"></span> Pengaturan Toko</button>
+          <a href="daftar-harga.html" target="_blank" rel="noopener" class="sidebar-link"><span data-icon="printer" data-icon-class="w-5 h-5"></span> Daftar Harga Cetak</a>
+          <a href="index.html" target="_blank" rel="noopener" class="sidebar-link"><span data-icon="external" data-icon-class="w-5 h-5"></span> Buka Toko (Pembeli)</a>
+        </nav>
+
+        <div class="mt-5 px-3">
+          <div class="rounded-xl bg-white/5 border border-white/10 p-3">
+            <div class="flex items-center gap-2">
+              <span id="sidebarModeDot" class="live-dot"></span>
+              <p id="sidebarModeLabel" class="text-sm font-bold text-emerald-100/90">Mode Demo</p>
+            </div>
+            <p id="sidebarModeHint" class="text-xs text-emerald-100/50 mt-1.5 leading-relaxed">Terhubung ke Google Sheets API.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-white/10 flex-shrink-0">
+        <div class="flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5">
+          <span class="w-10 h-10 rounded-xl bg-amber-400 text-brand-950 grid place-items-center text-sm font-extrabold flex-shrink-0">BK</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold truncate">Pemilik Toko</p>
+            <p class="text-xs text-emerald-100/50">Warung Bhakti Karya</p>
+          </div>
+          <button type="button" id="logoutButton" class="p-2.5 rounded-lg text-emerald-100/60 hover:bg-white/10 hover:text-white" aria-label="Keluar" title="Keluar"><span data-icon="logout" data-icon-class="w-5 h-5"></span></button>
+        </div>
+        <button type="button" id="resetDemoBtn" class="hidden w-full mt-2 text-xs text-emerald-100/45 hover:text-rose-300 py-2 transition">Reset data demo</button>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0">
+      <header class="sticky top-0 z-30 bg-[#f5f6f3]/95 backdrop-blur-xl border-b border-[#e4e8e4] no-print">
+        <div class="min-h-[78px] px-4 md:px-6 py-2.5 flex items-center gap-3 flex-wrap">
+          <button type="button" id="openSidebar" class="lg:hidden btn btn-ghost btn-icon !bg-white !border !border-slate-200" aria-label="Buka menu">
+            <span data-icon="menu" data-icon-class="w-5 h-5"></span>
+          </button>
+          <div class="min-w-0 flex-1">
+            <h1 id="adminPageTitle" class="text-lg md:text-xl font-extrabold text-brand-950 truncate">Dashboard</h1>
+            <p id="adminPageSubtitle" class="text-sm text-slate-500 mt-0.5 truncate">Ringkasan toko dan pekerjaan penting hari ini.</p>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="openToggleBtn" class="btn btn-outline btn-sm !min-h-[3rem]" title="Buka atau tutup toko">
+              <span id="openToggleDot" class="live-dot !w-2 !h-2"></span>
+              <span id="openToggleLabel">Memuat...</span>
+            </button>
+            <button type="button" id="fontCycleBtn" class="btn btn-outline btn-sm !min-h-[3rem]" title="Besarkan huruf">
+              <span data-icon="type" data-icon-class="w-4 h-4"></span>
+              <span id="fontCycleLabel">Huruf Biasa</span>
+            </button>
+            <div class="hidden md:flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-2">
+              <span id="adminSyncDot" class="live-dot"></span>
+              <span id="adminSyncLabel" class="text-sm font-semibold text-slate-600">Menghubungkan...</span>
+            </div>
+            <span id="adminModeBadge" class="hidden sm:inline-flex badge badge-amber">DEMO</span>
+            <button type="button" id="refreshDataBtn" class="btn btn-outline btn-icon !bg-white !min-h-[3rem]" aria-label="Muat ulang data" title="Muat ulang data">
+              <span data-icon="refresh" data-icon-class="w-5 h-5"></span>
+            </button>
+            <button type="button" id="helpBtn" class="btn btn-ghost btn-icon !min-h-[3rem]" aria-label="Bantuan" title="Bantuan">
+              <span data-icon="help" data-icon-class="w-5 h-5"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="p-4 md:p-6 max-w-[1500px] mx-auto">
+        <div id="adminLoadError" class="hidden mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-white text-rose-600 grid place-items-center flex-shrink-0"><span data-icon="wifi-off" data-icon-class="w-5 h-5"></span></span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-extrabold text-rose-800">Data gagal dimuat</p>
+            <p id="adminLoadErrorText" class="text-sm text-rose-700 mt-0.5">Periksa koneksi dan konfigurasi API.</p>
+          </div>
+          <button type="button" data-retry-load class="btn btn-outline btn-sm bg-white">Coba Lagi</button>
+        </div>
+        <div id="offlineBanner" class="hidden offline-banner mb-4">
+          <span data-icon="wifi-off" data-icon-class="w-5 h-5"></span>
+          <span id="offlineBannerText">Koneksi terputus. Data yang tampil mungkin sudah lama.</span>
+          <button type="button" id="offlineRetryBtn" class="btn btn-outline btn-sm ml-auto">Coba Lagi</button>
+        </div>
+
+        <!-- ========================= HARI INI ========================= -->
+        <section id="view-hari-ini" class="view-section">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 mb-5">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Ringkasan toko</p>
+              <h2 id="todayGreeting" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Selamat datang, Pemilik.</h2>
+              <p id="todayDate" class="text-sm text-slate-500 mt-1"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="badge badge-emerald"><span class="live-dot !w-1.5 !h-1.5"></span> Stok live</span>
+              <button type="button" class="btn btn-outline btn-sm font-bold" data-view="stok-live">Buka Stok Live <span data-icon="arrow-right" data-icon-class="w-4 h-4"></span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+            <div class="admin-stat">
+              <div class="flex items-start justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-brand-50 text-brand-700 grid place-items-center"><span data-icon="wallet" data-icon-class="w-5 h-5"></span></span>
+                <span class="badge badge-emerald">Hari ini</span>
+              </div>
+              <p class="text-sm font-bold text-slate-500 mt-4">Omset hari ini</p>
+              <p id="metricOmset" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">Rp 0</p>
+              <p id="metricOmsetSub" class="text-xs text-slate-500 mt-1">Belum ada transaksi</p>
+            </div>
+            <div class="admin-stat">
+              <div class="flex items-start justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 grid place-items-center"><span data-icon="clipboard" data-icon-class="w-5 h-5"></span></span>
+                <span class="badge badge-amber">Hari ini</span>
+              </div>
+              <p class="text-sm font-bold text-slate-500 mt-4">Pesanan hari ini</p>
+              <p id="metricOrders" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">0</p>
+              <p id="metricOrdersSub" class="text-xs text-slate-500 mt-1">0 perlu diproses</p>
+            </div>
+            <div class="admin-stat">
+              <div class="flex items-start justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-violet-50 text-violet-600 grid place-items-center"><span data-icon="box" data-icon-class="w-5 h-5"></span></span>
+                <span class="badge badge-violet">Antrean</span>
+              </div>
+              <p class="text-sm font-bold text-slate-500 mt-4">Perlu diproses</p>
+              <p id="metricProcess" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">0</p>
+              <p id="metricProcessSub" class="text-xs text-slate-500 mt-1">Diterima &amp; dikemas</p>
+            </div>
+            <div class="admin-stat">
+              <div class="flex items-start justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-rose-50 text-rose-500 grid place-items-center"><span data-icon="alert-triangle" data-icon-class="w-5 h-5"></span></span>
+                <span class="badge badge-rose">Restok</span>
+              </div>
+              <p class="text-sm font-bold text-slate-500 mt-4">Stok kritis</p>
+              <p id="metricLow" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">0</p>
+              <p id="metricLowSub" class="text-xs text-slate-500 mt-1">0 produk habis</p>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-3 mt-4">
+            <button type="button" class="quick-action" data-view="katalog">
+              <span class="qa-icon bg-brand-50 text-brand-700"><span data-icon="package" data-icon-class="w-6 h-6"></span></span>
+              <span><span class="block font-extrabold text-brand-950">Katalog Produk</span><span class="block text-sm text-slate-500 mt-0.5">Kelola &amp; tambah produk</span></span>
+            </button>
+            <button type="button" class="quick-action" data-view="pesanan">
+              <span class="qa-icon bg-amber-50 text-amber-600"><span data-icon="clipboard" data-icon-class="w-6 h-6"></span></span>
+              <span><span class="block font-extrabold text-brand-950">Lihat Pesanan</span><span class="block text-sm text-slate-500 mt-0.5">Proses dan ubah status</span></span>
+            </button>
+            <button type="button" class="quick-action" data-view="inventori">
+              <span class="qa-icon bg-emerald-50 text-emerald-700"><span data-icon="boxes" data-icon-class="w-6 h-6"></span></span>
+              <span><span class="block font-extrabold text-brand-950">Inventori / Stok</span><span class="block text-sm text-slate-500 mt-0.5">Pantau &amp; mutasi stok</span></span>
+            </button>
+          </div>
+
+          <div class="grid xl:grid-cols-[1.3fr_1fr] gap-4 mt-4">
+            <div class="card p-4 md:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-extrabold text-brand-950">Stok hari ini</h3>
+                  <p id="todayStockMeta" class="text-sm text-slate-500 mt-0.5">Menunggu data stok...</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline btn-sm font-bold" id="todayStockRefresh"><span data-icon="refresh" data-icon-class="w-4 h-4"></span> Segarkan</button>
+                  <button type="button" class="btn btn-primary btn-sm font-bold" data-view="stok-live">Lihat semua</button>
+                </div>
+              </div>
+              <div id="todayStockSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4"></div>
+              <div id="todayStockList" class="mt-4 space-y-2"></div>
+            </div>
+
+            <div class="card p-4 md:p-5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-lg font-extrabold text-brand-950">Kabar pelanggan</h3>
+                  <p class="text-sm text-slate-500 mt-0.5">Pesanan baru dan daftar tunggu stok.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm font-bold" data-view="alert">Alert <span data-icon="arrow-right" data-icon-class="w-4 h-4"></span></button>
+              </div>
+              <div id="todayRecentOrders" class="mt-4 space-y-2"></div>
+              <div id="todayAlertNote" class="mt-4"></div>
+              <div class="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" class="btn btn-outline font-bold" id="dailySummaryBtn"><span data-icon="message-circle" data-icon-class="w-4 h-4"></span> Ringkasan</button>
+                <button type="button" class="btn btn-outline font-bold" data-view="pengaturan"><span data-icon="settings" data-icon-class="w-4 h-4"></span> Pengaturan</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= STOK LIVE ========================= -->
+        <section id="view-stok-live" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Gudang</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Stok Live</h2>
+              <p class="text-sm text-slate-500 mt-1">Stok, barang masuk, dan barang keluar hari ini. Diperbarui otomatis saat halaman terlihat.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="livePollState" class="badge badge-emerald">Otomatis 7 detik</span>
+              <button type="button" id="liveRefreshBtn" class="btn btn-outline btn-sm font-bold"><span data-icon="refresh" data-icon-class="w-4 h-4"></span> Segarkan</button>
+            </div>
+          </div>
+
+          <div class="live-banner bg-white border border-slate-200 mt-4">
+            <span class="live-dot"></span>
+            <span id="liveUpdatedLabel" class="text-slate-600 font-bold">Mengambil data stok...</span>
+            <span class="ml-auto text-sm text-slate-500 font-mono" id="liveVersionLabel"></span>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Total SKU</p><p id="liveTotalSku" class="font-display text-2xl font-extrabold text-brand-950 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Total unit</p><p id="liveTotalUnits" class="font-display text-2xl font-extrabold text-brand-950 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Stok kritis</p><p id="liveLow" class="font-display text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Stok habis</p><p id="liveOut" class="font-display text-2xl font-extrabold text-rose-600 mt-1">0</p></div>
+          </div>
+
+          <div class="card p-4 mt-4">
+            <div class="grid sm:grid-cols-[1fr_190px_auto] gap-2.5">
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+                <input id="liveSearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari produk atau ID...">
+              </div>
+              <select id="liveStatusFilter" class="select min-h-[3rem] font-semibold">
+                <option value="all">Semua stok</option>
+                <option value="low">Stok kritis</option>
+                <option value="out">Stok habis</option>
+                <option value="safe">Stok aman</option>
+              </select>
+              <button type="button" id="liveResetBtn" class="btn btn-ghost font-bold">Reset</button>
+            </div>
+          </div>
+
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[900px]">
+                <thead><tr><th>Produk</th><th>Awal</th><th>Masuk</th><th>Keluar</th><th>Sisa</th><th>Status</th><th>Cek</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="liveTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid xl:grid-cols-[1.4fr_1fr] gap-4 mt-4">
+            <div class="card p-4 md:p-5">
+              <div class="flex items-center justify-between gap-2">
+                <div><h3 class="text-lg font-extrabold text-brand-950">Rekonsiliasi stok</h3><p class="text-sm text-slate-500 mt-0.5">Awal + masuk − keluar harus sama dengan sisa.</p></div>
+                <span id="liveReconcileBadge" class="badge badge-emerald">0 selisih</span>
+              </div>
+              <div id="liveReconcileList" class="mt-4 space-y-2"></div>
+            </div>
+            <div class="card p-4 md:p-5">
+              <div class="flex items-center justify-between gap-2">
+                <div><h3 class="text-lg font-extrabold text-brand-950">Aktivitas terbaru</h3><p class="text-sm text-slate-500 mt-0.5">Mutasi stok terakhir.</p></div>
+                <button type="button" class="btn btn-ghost btn-sm font-bold" data-view="stoklog">Semua</button>
+              </div>
+              <div id="liveActivity" class="mt-4 space-y-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= PESANAN ========================= -->
+        <section id="view-pesanan" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Operasional</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Pesanan</h2>
+              <p class="text-sm text-slate-500 mt-1">Perbarui status, batalkan, atau kembalikan pesanan. Stok dan poin disinkronkan ke server.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="orderCountLabel" class="badge badge-slate">0 pesanan</span>
+              <button type="button" id="refreshOrdersBtn" class="btn btn-outline btn-sm font-bold"><span data-icon="refresh" data-icon-class="w-4 h-4"></span> Segarkan</button>
+            </div>
+          </div>
+
+          <div class="card p-4 mt-5">
+            <div class="grid sm:grid-cols-[1fr_210px_auto] gap-2.5">
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+                <input id="orderSearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari nota, nama, atau telepon...">
+              </div>
+              <select id="orderStatusFilter" class="select min-h-[3rem] font-semibold">
+                <option value="all">Semua status</option>
+                <option value="Diterima">Diterima</option>
+                <option value="Dikemas">Dikemas</option>
+                <option value="Dalam Kurir">Dalam Kurir</option>
+                <option value="Tiba di Lokasi">Tiba di Lokasi</option>
+                <option value="Dibatalkan">Dibatalkan</option>
+                <option value="Dikembalikan">Dikembalikan</option>
+              </select>
+              <button type="button" id="clearOrderFilter" class="btn btn-ghost font-bold">Reset</button>
+            </div>
+          </div>
+
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[980px]">
+                <thead><tr><th>Nota</th><th>Tanggal</th><th>Pelanggan</th><th>Item</th><th>Total</th><th>Bayar</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="ordersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= INVENTORI ========================= -->
+        <section id="view-inventori" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Gudang</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Inventori</h2>
+              <p class="text-sm text-slate-500 mt-1">Pantau stok dan catat barang masuk atau keluar.</p>
+            </div>
+            <button type="button" id="stockMutationBtn" class="btn btn-primary btn-sm font-bold"><span data-icon="plus" data-icon-class="w-4 h-4"></span> Mutasi Stok</button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Total SKU</p><p id="invTotalSku" class="font-display text-2xl font-extrabold text-brand-950 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Total unit</p><p id="invTotalUnits" class="font-display text-2xl font-extrabold text-brand-950 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Stok kritis</p><p id="invLowStock" class="font-display text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Nilai stok (modal)</p><p id="invStockValue" class="font-display text-2xl font-extrabold text-brand-950 mt-1">Rp 0</p></div>
+          </div>
+
+          <div class="card p-4 mt-4">
+            <div class="grid sm:grid-cols-[1fr_200px_auto] gap-2.5">
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+                <input id="inventorySearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari produk atau kategori...">
+              </div>
+              <select id="inventoryStatusFilter" class="select min-h-[3rem] font-semibold">
+                <option value="all">Semua stok</option>
+                <option value="low">Stok kritis</option>
+                <option value="out">Stok habis</option>
+                <option value="safe">Stok aman</option>
+              </select>
+              <button type="button" id="clearInventoryFilter" class="btn btn-ghost font-bold">Reset</button>
+            </div>
+          </div>
+
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[900px]">
+                <thead><tr><th>Produk</th><th>Kategori</th><th>Harga beli</th><th>Harga jual</th><th>Stok</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= PROMO ========================= -->
+        <section id="view-promo" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Harga</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Promo Produk</h2>
+              <p class="text-sm text-slate-500 mt-1">Diskon otomatis dihitung server saat pelanggan checkout.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="bulkPromoBtn" class="btn btn-amber btn-sm font-bold"><span data-icon="percent" data-icon-class="w-4 h-4"></span> Atur Diskon Massal</button>
+              <button type="button" id="addPromoBtn" class="btn btn-primary btn-sm font-bold"><span data-icon="plus" data-icon-class="w-4 h-4"></span> Tambah Promo</button>
+            </div>
+          </div>
+          <div id="promoSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5"></div>
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[980px]">
+                <thead><tr><th>Produk</th><th>Harga normal</th><th>Harga promo</th><th>Diskon</th><th>Mulai</th><th>Selesai</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="promoTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= VOUCHER ========================= -->
+        <section id="view-voucher" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Poin &amp; kode</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Voucher &amp; Kode Promo</h2>
+              <p class="text-sm text-slate-500 mt-1">Voucher ditukar dengan poin. Kode promo umum dipakai saat checkout dan berbeda dari voucher.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="addVoucherBtn" class="btn btn-primary btn-sm font-bold"><span data-icon="gift" data-icon-class="w-4 h-4"></span> Tambah Voucher</button>
+              <button type="button" id="addKodePromoBtn" class="btn btn-outline btn-sm font-bold"><span data-icon="tag" data-icon-class="w-4 h-4"></span> Tambah Kode Promo</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mt-5">
+            <button type="button" class="tab-btn active" data-voucher-tab="katalog">Katalog Voucher</button>
+            <button type="button" class="tab-btn" data-voucher-tab="dimiliki">Voucher Pelanggan</button>
+            <button type="button" class="tab-btn" data-voucher-tab="kode">Kode Promo</button>
+          </div>
+
+          <div data-voucher-panel="katalog" class="card mt-4 overflow-hidden">
+            <div class="p-4 md:p-5 flex items-center justify-between gap-2">
+              <div><h3 class="text-lg font-extrabold text-brand-950">Katalog voucher</h3><p class="text-sm text-slate-500 mt-0.5">Voucher yang bisa ditukar pelanggan dengan poin.</p></div>
+              <span id="voucherCatalogCount" class="badge badge-slate">0 voucher</span>
+            </div>
+            <div class="scroll-x">
+              <table class="data-table !min-w-[860px]">
+                <thead><tr><th>Nama</th><th>Poin</th><th>Nilai</th><th>Min. belanja</th><th>Masa berlaku</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="voucherCatalogBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div data-voucher-panel="dimiliki" class="card mt-4 overflow-hidden hidden">
+            <div class="p-4 md:p-5"><h3 class="text-lg font-extrabold text-brand-950">Voucher pelanggan</h3><p class="text-sm text-slate-500 mt-0.5">Status voucher berubah otomatis saat dipakai atau kedaluwarsa.</p></div>
+            <div class="scroll-x">
+              <table class="data-table !min-w-[900px]">
+                <thead><tr><th>Kode</th><th>Pelanggan</th><th>Voucher</th><th>Nilai</th><th>Status</th><th>Berakhir</th><th>Nota pakai</th></tr></thead>
+                <tbody id="voucherOwnedBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div data-voucher-panel="kode" class="card mt-4 overflow-hidden hidden">
+            <div class="p-4 md:p-5"><h3 class="text-lg font-extrabold text-brand-950">Kode promo umum</h3><p class="text-sm text-slate-500 mt-0.5">Dipakai pelanggan di kolom kode promo saat checkout. Tidak bisa digabung dengan voucher.</p></div>
+            <div class="scroll-x">
+              <table class="data-table !min-w-[900px]">
+                <thead><tr><th>Kode</th><th>Tipe</th><th>Nilai</th><th>Min. belanja</th><th>Masa berlaku</th><th>Kuota</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="kodePromoBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= BON ========================= -->
+        <section id="view-bon" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Keuangan</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Bon Pelanggan</h2>
+              <p class="text-sm text-slate-500 mt-1">Catat utang belanja dan pembayaran cicilan. Sisa bon dihitung server.</p>
+            </div>
+            <button type="button" id="addBonBtn" class="btn btn-primary btn-sm font-bold"><span data-icon="plus" data-icon-class="w-4 h-4"></span> Buat Bon</button>
+          </div>
+          <div id="bonSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5"></div>
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[960px]">
+                <thead><tr><th>Bon</th><th>Pelanggan</th><th>Total</th><th>Sisa</th><th>Jatuh tempo</th><th>Status</th><th>Keterangan</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="bonTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= PELANGGAN ========================= -->
+        <section id="view-pelanggan" class="view-section hidden">
+          <div>
+            <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Pelanggan</p>
+            <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Data Pelanggan</h2>
+            <p class="text-sm text-slate-500 mt-1">Tandai pelanggan warung/reseller untuk mendapat harga khusus.</p>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Total pelanggan</p><p id="custTotal" class="font-display text-2xl font-extrabold text-brand-950 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Pernah belanja</p><p id="custActive" class="font-display text-2xl font-extrabold text-brand-950 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Poin beredar</p><p id="custPoints" class="font-display text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Nilai belanja</p><p id="custRevenue" class="font-display text-2xl font-extrabold text-brand-950 mt-1">Rp 0</p></div>
+          </div>
+
+          <div class="card p-4 mt-4">
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+              <input id="customerSearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari nama, telepon, atau alamat...">
+            </div>
+          </div>
+
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[980px]">
+                <thead><tr><th>Pelanggan</th><th>Kontak</th><th>Alamat</th><th>Tipe</th><th>Poin</th><th>Total belanja</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="customersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= ALERT STOK ========================= -->
+        <section id="view-alert" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Daftar tunggu</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Alert Stok</h2>
+              <p class="text-sm text-slate-500 mt-1">Pelanggan yang minta dikabari saat barang tersedia lagi.</p>
+            </div>
+            <button type="button" id="refreshAlertBtn" class="btn btn-outline btn-sm font-bold"><span data-icon="refresh" data-icon-class="w-4 h-4"></span> Segarkan</button>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Menunggu</p><p id="alertWaiting" class="font-display text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+            <div class="admin-stat"><p class="text-sm font-bold text-slate-500">Sudah dikabari</p><p id="alertDone" class="font-display text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
+          </div>
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[900px]">
+                <thead><tr><th>Produk</th><th>Pelanggan</th><th>WhatsApp</th><th>Status</th><th>Sejak</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="alertTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= PENGATURAN ========================= -->
+        <section id="view-pengaturan" class="view-section hidden">
+          <div>
+            <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Toko</p>
+            <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Pengaturan</h2>
+            <p class="text-sm text-slate-500 mt-1">Atur ongkir, jam buka, poin, huruf, cadangan, dan ringkasan harian.</p>
+          </div>
+
+          <div class="grid xl:grid-cols-[1.25fr_1fr] gap-4 mt-5">
+            <form id="settingsForm" class="card p-4 md:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div><h3 class="text-lg font-extrabold text-brand-950">Informasi toko</h3><p class="text-sm text-slate-500 mt-0.5">Dipakai untuk menghitung ongkir dan pesan pelanggan.</p></div>
+                <span id="settingsModeBadge" class="badge badge-slate">Demo</span>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div><label class="label" for="setTokoLat">Latitude toko</label><input id="setTokoLat" type="number" step="0.000001" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setTokoLng">Longitude toko</label><input id="setTokoLng" type="number" step="0.000001" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setRadius">Radius gratis ongkir (km)</label><input id="setRadius" type="number" step="0.1" min="0" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setMinFree">Min. belanja gratis ongkir</label><input id="setMinFree" type="number" min="0" step="1000" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setFaktor">Faktor jalan (1,3 = 30%)</label><input id="setFaktor" type="number" step="0.1" min="1" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setMaxKm">Maks. jarak antar (km)</label><input id="setMaxKm" type="number" step="0.1" min="0" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setTarifRadius">Tarif dalam radius (Rp)</label><input id="setTarifRadius" type="number" min="0" step="500" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setTarifKm">Tarif per km di luar radius (Rp)</label><input id="setTarifKm" type="number" min="0" step="500" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setJamBuka">Jam buka</label><input id="setJamBuka" type="time" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setJamTutup">Jam tutup</label><input id="setJamTutup" type="time" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setPoin">Rupiah per 1 poin</label><input id="setPoin" type="number" min="1" step="1000" class="input min-h-[3rem] font-semibold" required></div>
+                <div><label class="label" for="setLowStock">Batas stok kritis</label><input id="setLowStock" type="number" min="1" class="input min-h-[3rem] font-semibold" required></div>
+              </div>
+              <div class="rounded-xl bg-sky-50 border border-sky-100 p-3.5 flex gap-2">
+                <span data-icon="info" data-icon-class="w-5 h-5 text-sky-600 flex-shrink-0"></span>
+                <p class="text-sm text-sky-900 leading-relaxed">Gratis ongkir hanya jika jarak ≤ radius dan belanja ≥ minimum. Di atas <strong>maks. jarak</strong>, pesanan antar ditolak dan pelanggan diminta ambil di toko.</p>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button type="submit" id="saveSettingsBtn" class="btn btn-primary flex-1 min-h-[3rem] font-bold"><span data-icon="save" data-icon-class="w-5 h-5"></span> Simpan Pengaturan</button>
+                <button type="button" id="openToggleSettings" class="btn btn-outline flex-1 min-h-[3rem] font-bold"><span data-icon="store" data-icon-class="w-5 h-5"></span> Buka / Tutup Toko</button>
+              </div>
+            </form>
+
+            <div class="space-y-4">
+              <div class="card p-4 md:p-5">
+                <div class="flex items-center justify-between gap-2">
+                  <div><h3 class="text-lg font-extrabold text-brand-950">Zona ongkir</h3><p class="text-sm text-slate-500 mt-0.5">Cadangan bila GPS tidak tersedia.</p></div>
+                  <button type="button" id="addZoneBtn" class="btn btn-outline btn-sm font-bold"><span data-icon="plus" data-icon-class="w-4 h-4"></span> Zona</button>
+                </div>
+                <div id="zoneTableWrap" class="mt-3 overflow-hidden rounded-xl border border-slate-100">
+                  <div class="scroll-x">
+                    <table class="data-table !min-w-[540px]">
+                      <thead><tr><th>Kelurahan</th><th>Jarak</th><th>Tarif</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                      <tbody id="zoneTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card p-4 md:p-5">
+                <h3 class="text-lg font-extrabold text-brand-950">Huruf lebih besar</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Pilihan disimpan di perangkat ini.</p>
+                <div id="fontOptions" class="grid grid-cols-3 gap-2 mt-3"></div>
+              </div>
+
+              <div class="card p-4 md:p-5">
+                <div class="flex items-start justify-between gap-2">
+                  <div><h3 class="text-lg font-extrabold text-brand-950">Cadangan data</h3><p id="backupLast" class="text-sm text-slate-500 mt-0.5">Belum pernah dicadangkan.</p></div>
+                  <span class="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 grid place-items-center"><span data-icon="save" data-icon-class="w-5 h-5"></span></span>
+                </div>
+                <button type="button" id="backupBtn" class="btn btn-primary w-full mt-3 min-h-[3rem] font-bold"><span data-icon="download" data-icon-class="w-5 h-5"></span> Buat Cadangan Sekarang</button>
+                <p class="field-hint">Live: file spreadsheet disalin ke Google Drive. Demo: salinan disimpan di browser.</p>
+                <div id="backupLogList" class="mt-3 space-y-2"></div>
+              </div>
+
+              <div class="card p-4 md:p-5">
+                <h3 class="text-lg font-extrabold text-brand-950">Ringkasan harian</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Omset, pesanan, produk terlaris, dan daftar restok.</p>
+                <div class="grid sm:grid-cols-2 gap-2 mt-3">
+                  <button type="button" id="summaryBtn" class="btn btn-outline min-h-[3rem] font-bold"><span data-icon="message-circle" data-icon-class="w-4 h-4"></span> Lihat Ringkasan</button>
+                  <button type="button" id="summaryWaBtn" class="btn btn-wa min-h-[3rem] font-bold"><span data-icon="whatsapp" data-icon-class="w-5 h-5"></span> Kirim WhatsApp</button>
+                </div>
+                <p class="field-hint">Email opsional diatur di Apps Script (pemicu harian).</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= KATALOG ========================= -->
+        <section id="view-katalog" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Produk</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Katalog Produk</h2>
+              <p class="text-sm text-slate-500 mt-1">Tambah, ubah, atau hapus produk. Harga reseller dipakai untuk pelanggan warung.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="daftar-harga.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm font-bold"><span data-icon="printer" data-icon-class="w-4 h-4"></span> Daftar Harga</a>
+              <button type="button" id="addProductBtn" class="btn btn-primary btn-sm font-bold"><span data-icon="plus" data-icon-class="w-4 h-4"></span> Tambah Produk</button>
+            </div>
+          </div>
+          <div class="card p-4 mt-5">
+            <div class="grid sm:grid-cols-[1fr_auto] gap-2.5">
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+                <input id="catalogSearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari nama produk, kategori, atau ID...">
+              </div>
+              <span id="catalogCountLabel" class="hidden sm:flex items-center px-3 text-sm font-bold text-slate-500">0 produk</span>
+            </div>
+          </div>
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[1020px]">
+                <thead><tr><th>Produk</th><th>Kategori</th><th>Harga jual</th><th>Harga reseller</th><th>Stok</th><th>Badge</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <tbody id="catalogTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================= STOK & LOG ========================= -->
+        <section id="view-stoklog" class="view-section hidden">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p class="text-sm font-extrabold uppercase tracking-[.16em] text-brand-700">Audit</p>
+              <h2 class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-1">Stok &amp; Log</h2>
+              <p class="text-sm text-slate-500 mt-1">Ringkasan harian dan seluruh mutasi stok.</p>
+            </div>
+            <span id="logCountLabel" class="badge badge-slate">0 catatan</span>
+          </div>
+
+          <div class="card mt-5 overflow-hidden">
+            <div class="p-4 md:p-5"><h3 class="text-lg font-extrabold text-brand-950">Rekonsiliasi hari ini</h3><p class="text-sm text-slate-500 mt-0.5">Awal + masuk − keluar = sisa. Selisih perlu diperiksa.</p></div>
+            <div class="scroll-x">
+              <table class="data-table !min-w-[860px]">
+                <thead><tr><th>Produk</th><th>Awal hari</th><th>Masuk</th><th>Keluar</th><th>Sisa</th><th>Hitung ulang</th><th>Hasil</th></tr></thead>
+                <tbody id="dailyReconBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card p-4 mt-4">
+            <div class="grid sm:grid-cols-[1fr_190px_auto] gap-2.5">
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+                <input id="logSearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari produk, keterangan, atau referensi...">
+              </div>
+              <select id="logTypeFilter" class="select min-h-[3rem] font-semibold">
+                <option value="all">Semua jenis</option>
+                <option value="masuk">Masuk</option>
+                <option value="keluar">Keluar</option>
+              </select>
+              <button type="button" id="clearLogFilter" class="btn btn-ghost font-bold">Reset</button>
+            </div>
+          </div>
+
+          <div class="card mt-4 overflow-hidden">
+            <div class="scroll-x">
+              <table class="data-table !min-w-[960px]">
+                <thead><tr><th>Tanggal</th><th>Produk</th><th>Jenis</th><th>Jumlah</th><th>Stok</th><th>Keterangan</th><th>Referensi</th></tr></thead>
+                <tbody id="stockLogTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================== GENERIC MODAL ============================== -->
+  <div id="panelModal" data-modal class="modal-overlay hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <div class="modal-backdrop" data-close-modal="panelModal"></div>
+    <div class="absolute inset-0 flex items-end md:items-center justify-center p-0 md:p-6 pointer-events-none">
+      <div id="panelModalPanel" class="modal-panel w-full max-w-2xl max-h-[94vh] rounded-t-3xl md:rounded-3xl overflow-hidden flex flex-col pointer-events-auto modal-mobile-full">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 flex-shrink-0">
+          <div class="min-w-0">
+            <h2 id="panelTitle" class="font-display text-xl font-extrabold text-brand-950">Detail</h2>
+            <p id="panelSubtitle" class="text-sm text-slate-500 mt-0.5">-</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-icon flex-shrink-0" data-close-modal="panelModal" aria-label="Tutup"><span data-icon="x" data-icon-class="w-5 h-5"></span></button>
+        </div>
+        <div id="panelBody" class="modal-scroll flex-1 p-5"></div>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="fixed inset-0 z-[200] bg-white grid place-items-center p-6 text-center">
+      <div><h1 class="font-display text-2xl font-bold">JavaScript diperlukan</h1><p class="text-sm text-slate-500 mt-2">Aktifkan JavaScript untuk membuka konsol pemilik.</p></div>
+    </div>
+  </noscript>
+
+  <!-- Script konsol pemilik -->
+  <script src="js/config.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/mock-seed.js"></script>
+  <script src="js/mock-db.js"></script>
+  <script src="js/mock-checkout.js"></script>
+  <script src="js/mock-orders.js"></script>
+  <script src="js/mock-admin.js"></script>
+  <script src="js/mock-owner.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
