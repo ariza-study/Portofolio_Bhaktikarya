@@ -1,6 +1,8 @@
 # Backlog dan Status
 
-Terakhir diperbarui: 2026-10-27
+Terakhir diperbarui: 2026-11-30
+
+Ringkasan progres terbaru per fase ada di [`PROGRESS.md`](PROGRESS.md).
 
 Legenda status:
 
