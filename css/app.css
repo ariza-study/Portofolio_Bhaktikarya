@@ -73,6 +73,13 @@ body {
 }
 .btn:active { transform: translateY(1px) scale(.995); }
 .btn:disabled { cursor: not-allowed; }
+.btn:focus-visible,
+.sidebar-link:focus-visible,
+.tab-btn:focus-visible,
+.quick-action:focus-visible {
+  outline: 3px solid #3ab188;
+  outline-offset: 2px;
+}
 .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 20px -10px rgba(19, 122, 88, .75); }
 .btn-primary:hover { background: var(--brand-dark); }
 .btn-amber { background: var(--accent); color: #422006; box-shadow: 0 8px 20px -10px rgba(244, 169, 23, .9); }

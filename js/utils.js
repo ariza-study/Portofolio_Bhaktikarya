@@ -427,15 +427,28 @@
   };
 
   /* ----------------------------- Modal helpers ---------------------------- */
+  U._modalStack = U._modalStack || [];
+
+  function modalFocusables(el) {
+    return Array.prototype.slice.call(el.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(function (node) { return node.offsetParent !== null; });
+  }
+
   U.openModal = function (id) {
     const el = typeof id === 'string' ? document.getElementById(id) : id;
     if (!el) return;
+    const alreadyOpen = !el.classList.contains('hidden');
     el.classList.remove('hidden');
     el.setAttribute('aria-hidden', 'false');
     document.body.classList.add('overflow-hidden');
-    el.querySelectorAll('[data-autofocus]').forEach(function (input) {
-      setTimeout(function () { try { input.focus(); } catch (e) {} }, 80);
-    });
+    if (!alreadyOpen) U._modalStack.push({ el: el, trigger: document.activeElement });
+    setTimeout(function () {
+      const input = el.querySelector('[data-autofocus]');
+      if (input) { try { input.focus(); } catch (e) {} return; }
+      const items = modalFocusables(el);
+      if (items.length) { try { items[0].focus(); } catch (e) {} }
+    }, 80);
     el.dispatchEvent(new CustomEvent('modal:open'));
   };
 
@@ -446,6 +459,13 @@
     el.setAttribute('aria-hidden', 'true');
     const open = document.querySelectorAll('[data-modal]:not(.hidden)').length;
     if (!open) document.body.classList.remove('overflow-hidden');
+    let entry = null;
+    for (let i = U._modalStack.length - 1; i >= 0; i--) {
+      if (U._modalStack[i].el === el) { entry = U._modalStack.splice(i, 1)[0]; break; }
+    }
+    if (entry && entry.trigger && typeof entry.trigger.focus === 'function' && document.contains(entry.trigger)) {
+      try { entry.trigger.focus(); } catch (e) {}
+    }
     el.dispatchEvent(new CustomEvent('modal:close'));
   };
 
@@ -614,6 +634,23 @@
         const confirm = document.querySelector('.confirm-overlay');
         if (confirm) return;
         U.closeTopModal();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const open = Array.prototype.slice.call(document.querySelectorAll('[data-modal]:not(.hidden)'));
+      if (!open.length) return;
+      const top = open[open.length - 1];
+      const items = modalFocusables(top);
+      if (!items.length) { e.preventDefault(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !top.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !top.contains(active))) {
+        e.preventDefault();
+        first.focus();
       }
     });
     W.hydrateIcons(document);
