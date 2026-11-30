@@ -743,7 +743,7 @@
     rows.push('Total Bayar: ' + U.rupiah(order.total_bayar));
     rows.push('');
     rows.push('Cara terima: ' + (String(order.metode_kirim).toLowerCase() === 'ambil' ? 'Ambil di toko' : 'Diantar'));
-    rows.push('Metode Bayar: ' + U.paymentLabel(order.metode_bayar));
+    rows.push('Metode Bayar: ' + U.paymentLabel(order.metode_asal || order.metode_bayar));
     if (order.pelanggan && order.pelanggan.alamat) rows.push('Alamat: ' + order.pelanggan.alamat);
     if (order.catatan) rows.push('Catatan: ' + order.catatan);
     rows.push('');
@@ -1068,7 +1068,7 @@
   function renderSuccess(order) {
     const box = $('successContent');
     if (!box || !order) return;
-    const mb = String(order.metode_bayar || 'qris').toLowerCase();
+    const mb = String(order.metode_asal || order.metode_bayar || 'qris').toLowerCase();
     const isQris = mb === 'qris';
     const isTransfer = mb.indexOf('transfer') === 0 || mb === 'bank';
     const isEwallet = mb.indexOf('ewallet') === 0 || mb === 'wallet';
@@ -1197,7 +1197,7 @@
           : '') +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
           '<span class="badge badge-emerald">' + U.escape(U.statusMeta(order.status).label) + '</span>' +
-          '<span class="text-sm font-semibold text-slate-600">' + U.escape(U.deliveryLabel(order.metode_kirim)) + ' · ' + U.escape(U.paymentLabel(order.metode_bayar)) + '</span>' +
+          '<span class="text-sm font-semibold text-slate-600">' + U.escape(U.deliveryLabel(order.metode_kirim)) + ' · ' + U.escape(U.paymentLabel(order.metode_asal || order.metode_bayar)) + '</span>' +
         '</div>' +
         '<div class="mt-3 space-y-1.5 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">' + items + '</div>' +
         '<div class="mt-3 rounded-2xl border border-slate-200 p-3">' + summary + '</div>' +
