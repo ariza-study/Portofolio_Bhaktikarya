@@ -206,13 +206,39 @@ Aturan penting:
 
 - `items` hanya berisi `produk_id` dan `jumlah`. Harga diabaikan.
 - `metode_kirim`: `antar` atau `ambil`.
-- `metode_bayar`: `qris` (simulasi) atau `cod`.
+- `metode_bayar`: `cod`, `qris`, atau `transfer` (lihat aturan pemetaan di bawah).
+- `bank_pilihan` (BCA/MANDIRI/BRI) dipakai bila `metode_bayar` = `transfer` lewat bank.
+- `ewallet_pilihan` (GOPAY/OVO/DANA/SHOPEEPAY) dipakai bila transfer lewat e-wallet.
 - Untuk `antar`, alamat wajib. Lokasi GPS atau kelurahan harus menghasilkan
   jarak; jika tidak, server membalas `LOKASI_KOSONG`.
 - `voucher_kode` harus milik nomor pelanggan dan berstatus `tersedia`.
 - `kode_promo` mengikuti masa berlaku, minimum belanja, kuota, dan status aktif.
 - `request_id` sebaiknya unik per keranjang. Kirim ulang ID yang sama untuk
   retry aman.
+
+### Pemetaan metode pembayaran
+
+Server hanya menyimpan tiga nilai kanonik pada `metode_bayar`: `cod`, `qris`,
+atau `transfer`. Metode asli disimpan di `metode_asal` agar label pelanggan dan
+laporan tetap jelas.
+
+| Nilai mentah | `metode_bayar` | Detail |
+| --- | --- | --- |
+| `cod` | `cod` | - |
+| `qris` | `qris` | `qr_payload` hanya diisi untuk QRIS |
+| `transfer` / `transfer_bca` / `bank` | `transfer` | `bank_pilihan` |
+| `ewallet` / `ewallet_gopay` / `wallet` | `transfer` | `ewallet_pilihan` |
+| kosong / tidak dikenal | `transfer` | tanpa detail provider |
+
+`pembayaran_status`: `Menunggu Transfer Bank`, `Menunggu Transfer E-Wallet`,
+`Menunggu Scan QRIS`, `Belum Dibayar (COD)`, atau `Dibayar` untuk transaksi kasir.
+Pesanan lama yang sudah tersimpan sebagai `qris` tidak diubah otomatis; hanya
+transaksi baru yang memakai aturan ini.
+
+Untuk `kasirCheckout`, pelanggan tanpa nomor WhatsApp dicatat sebagai satu
+pelanggan walk-in (default "Pelanggan Umum") dan tidak diberi poin. Nama yang
+diisi tanpa nomor akan dipakai ulang sebagai pelanggan walk-in dengan nama yang
+sama, sehingga tidak membuat baris baru setiap transaksi.
 
 ### Contoh hasil checkout
 

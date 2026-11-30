@@ -20,6 +20,7 @@
     'hari-ini': { title: 'Dashboard', subtitle: 'Ringkasan toko dan pekerjaan penting hari ini.' },
     'stok-live': { title: 'Stok Live', subtitle: 'Stok, barang masuk, dan barang keluar hari ini.' },
     'pesanan': { title: 'Pesanan', subtitle: 'Proses, batalkan, atau kembalikan pesanan pelanggan.' },
+    'kasir': { title: 'Kasir', subtitle: 'Catat penjualan langsung di toko.' },
     'inventori': { title: 'Inventori', subtitle: 'Pantau stok dan catat mutasi barang.' },
     'promo': { title: 'Promo Produk', subtitle: 'Atur diskon produk dan diskon massal.' },
     'voucher': { title: 'Voucher & Kode Promo', subtitle: 'Katalog voucher poin dan kode promo checkout.' },
@@ -59,8 +60,14 @@
       requestId: '',
       busy: false,
       lastCustomer: null
-    }
+    },
+    lastSummary: null
   };
+
+  const LOGIN_ATTEMPT_KEY = 'wgk_admin_login_attempts_v1';
+  const LOGIN_MAX_ATTEMPTS = 5;
+  const LOGIN_LOCK_MS = 30000;
+  let loginLockTimer = null;
 
   /* ------------------------------ Umum ---------------------------------- */
   function h(value) { return U.escape(value); }
@@ -128,6 +135,14 @@
       return { label: 'Berakhir', cls: 'badge-rose' };
     }
     return { label: 'Berjalan', cls: 'badge-emerald' };
+  }
+
+  function paymentText(o) {
+    const bank = o && o.bank_pilihan ? String(o.bank_pilihan).toUpperCase() : '';
+    const wallet = o && o.ewallet_pilihan ? String(o.ewallet_pilihan).toUpperCase() : '';
+    if (bank) return U.paymentLabel('transfer_' + bank);
+    if (wallet) return U.paymentLabel('ewallet_' + wallet);
+    return U.paymentLabel((o && (o.metode_asal || o.metode_bayar)) || 'qris');
   }
 
   function emptyRow(colspan, text) {
@@ -232,11 +247,61 @@
     return U.session.get(C.SESSION_ADMIN_KEY, false) === true;
   }
 
+  function setLoginError(message) {
+    const text = $('loginErrorText');
+    if (text) text.textContent = message;
+    const input = $('adminPin');
+    if (input) input.setAttribute('aria-invalid', 'true');
+    show('loginError', true);
+  }
+
+  function clearLoginError() {
+    show('loginError', false);
+    const input = $('adminPin');
+    if (input) input.setAttribute('aria-invalid', 'false');
+  }
+
+  function loginLockState() {
+    const st = U.session.get(LOGIN_ATTEMPT_KEY, null) || {};
+    return {
+      attempts: Math.max(0, Number(st.attempts) || 0),
+      until: Math.max(0, Number(st.until) || 0)
+    };
+  }
+
+  function saveLoginLock(attempts, until) {
+    U.session.set(LOGIN_ATTEMPT_KEY, { attempts: attempts, until: until || 0 });
+  }
+
+  function syncLoginLock() {
+    const st = loginLockState();
+    const remaining = Math.ceil((st.until - Date.now()) / 1000);
+    const form = $('loginForm');
+    const btn = form ? form.querySelector('[type="submit"]') : null;
+    if (remaining > 0) {
+      if (btn) btn.disabled = true;
+      setLoginError('Terlalu banyak percobaan. Coba lagi dalam ' + remaining + ' detik.');
+      if (!loginLockTimer) loginLockTimer = setInterval(syncLoginLock, 1000);
+      return true;
+    }
+    if (btn) btn.disabled = false;
+    if (loginLockTimer) {
+      clearInterval(loginLockTimer);
+      loginLockTimer = null;
+    }
+    if (st.until) {
+      saveLoginLock(0, 0);
+      clearLoginError();
+    }
+    return false;
+  }
+
   function showLogin() {
     state.loggedIn = false;
     show('loginScreen', true);
     show('adminApp', false);
     stopLivePolling();
+    syncLoginLock();
   }
 
   function showApp() {
@@ -250,13 +315,31 @@
 
   function handleLogin(e) {
     e.preventDefault();
+    if (syncLoginLock()) return;
     const input = $('adminPin');
     const pin = input ? input.value.trim() : '';
-    show('loginError', false);
+    clearLoginError();
     if (pin !== String(C.ADMIN_PIN)) {
-      show('loginError', true);
+      const st = loginLockState();
+      let attempts = st.attempts + 1;
+      let until = 0;
+      if (attempts >= LOGIN_MAX_ATTEMPTS) {
+        attempts = 0;
+        until = Date.now() + LOGIN_LOCK_MS;
+      }
+      saveLoginLock(attempts, until);
+      if (until) {
+        syncLoginLock();
+      } else {
+        setLoginError('PIN salah. Sisa ' + (LOGIN_MAX_ATTEMPTS - attempts) + ' percobaan sebelum jeda.');
+      }
       if (input) { input.value = ''; input.focus(); }
       return;
+    }
+    saveLoginLock(0, 0);
+    if (loginLockTimer) {
+      clearInterval(loginLockTimer);
+      loginLockTimer = null;
     }
     U.session.set(C.SESSION_ADMIN_KEY, true);
     if (input) input.value = '';
@@ -265,6 +348,7 @@
 
   function logout() {
     U.session.remove(C.SESSION_ADMIN_KEY);
+    U.session.remove(LOGIN_ATTEMPT_KEY);
     showLogin();
     U.toast('Anda sudah keluar dari konsol.', 'info');
   }
@@ -279,7 +363,7 @@
     try {
       const data = await API.adminData();
       state.data = data;
-      if (!state.live) {
+      if (!state.live && !o.skipLive) {
         try {
           state.live = await API.stokLive();
           state.lastLiveAt = Date.now();
@@ -306,7 +390,7 @@
     setLoading(btn, true, 'Memuat...');
     state.live = null;
     try {
-      await loadData({ toast: true });
+      await loadData({ toast: true, skipLive: true });
       await loadLive(false);
     } finally {
       setLoading(btn, false);
@@ -384,11 +468,17 @@
   function switchView(view) {
     const next = VIEW_META[view] ? view : 'hari-ini';
     state.view = next;
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', '#' + next);
+    }
     document.querySelectorAll('.view-section').forEach(function (sec) {
       sec.classList.toggle('hidden', sec.id !== 'view-' + next);
     });
     document.querySelectorAll('.sidebar-link[data-view]').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-view') === next);
+      const active = btn.getAttribute('data-view') === next;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
     renderHeader();
     renderCurrentView();
@@ -409,6 +499,7 @@
       'hari-ini': renderToday,
       'stok-live': renderLive,
       'pesanan': renderOrders,
+      'kasir': renderKasir,
       'inventori': renderInventory,
       'promo': renderPromo,
       'voucher': renderVoucher,
@@ -668,7 +759,7 @@
         '<td><p class="font-bold text-brand-950">' + h(o.nama_lengkap) + '</p><p class="text-xs text-slate-500">' + h(o.telepon || '-') + '</p></td>' +
         '<td>' + U.number(o.item_count || 0) + ' item</td>' +
         '<td class="font-extrabold">' + money(o.total_bayar) + '</td>' +
-        '<td><p class="text-sm font-semibold">' + h(U.paymentLabel(o.metode_bayar)) + '</p><p class="text-xs text-slate-500">' + h(o.pembayaran_status || '-') + '</p></td>' +
+        '<td><p class="text-sm font-semibold">' + h(paymentText(o)) + '</p><p class="text-xs text-slate-500">' + h(o.pembayaran_status || '-') + '</p></td>' +
         '<td>' + statusBadge(o.status) + '</td>' +
         '<td>' + actions + '</td>' +
         '</tr>';
@@ -702,8 +793,9 @@
         '<p class="text-sm text-slate-600 mt-1">' + h(o.alamat || '-') + '</p></div>' +
         '<div class="rounded-xl bg-slate-50 p-3"><p class="text-xs font-bold text-slate-500 uppercase">Pengiriman &amp; Pembayaran</p>' +
         '<p class="font-extrabold text-brand-950 mt-1">' + h(U.deliveryLabel(o.metode_kirim)) + '</p>' +
-        '<p class="text-sm text-slate-600">' + h(U.paymentLabel(o.metode_bayar)) + (o.bank_pilihan ? ' (' + h(o.bank_pilihan.toUpperCase()) + ')' : '') + (o.ewallet_pilihan ? ' (' + h(o.ewallet_pilihan.toUpperCase()) + ')' : '') + '</p>' +
-        '<p class="text-sm text-slate-600 mt-1">Status: ' + statusBadge(o.status) + '</p></div>' +
+        '<p class="text-sm text-slate-600">' + h(paymentText(o)) + '</p>' +
+        '<p class="text-sm text-slate-600 mt-1">Status: ' + statusBadge(o.status) + '</p>' +
+        '<p class="text-sm text-slate-600 mt-1">Pembayaran: ' + h(o.pembayaran_status || '-') + '</p></div>' +
       '</div>' +
       '<div><p class="text-sm font-extrabold text-brand-950 mb-2">Barang</p><div class="space-y-2">' + (items || '<p class="text-sm text-slate-500">Tidak ada rincian barang.</p>') + '</div></div>' +
       '<div class="rounded-xl border border-slate-200 p-3 space-y-1.5 text-sm">' +
@@ -721,6 +813,20 @@
   }
 
   async function updateOrder(nota, status, btn) {
+    if (status === 'Tiba di Lokasi') {
+      const o = orders().find(function (x) { return String(x.nota_id) === String(nota); }) || {};
+      const s = settings();
+      const base = Math.max(0, Number(o.total_bayar || 0) - Number(o.ongkir || 0));
+      const poin = R.pointsFor(base, s.poin_per_rupiah);
+      const ok = await U.confirm({
+        title: 'Tandai pesanan tiba?',
+        message: 'Pesanan ' + nota + ' untuk ' + (o.nama_lengkap || 'pelanggan') + ' akan ditandai tiba di lokasi.' +
+          (poin > 0 ? ' Sebanyak ' + U.number(poin) + ' poin akan diberikan ke pelanggan.' : ''),
+        confirmText: 'Ya, tandai tiba',
+        icon: 'check-circle'
+      });
+      if (!ok) return;
+    }
     setLoading(btn, true, 'Memproses...');
     try {
       await API.updateOrderStatus(nota, status);
@@ -766,8 +872,16 @@
     renderKasirStockList();
     renderKasirLines();
     updateKasirPreview();
+    syncKasirBank();
     const tel = $('kasirTelepon');
     if (tel) updateKasirCustomerHint(tel.value);
+  }
+
+  function syncKasirBank() {
+    const metode = $('kasirMetode');
+    const wrap = $('kasirBankWrap');
+    if (!metode || !wrap) return;
+    wrap.classList.toggle('hidden', metode.value !== 'transfer');
   }
 
   function renderKasirProducts() {
@@ -839,7 +953,7 @@
     state.kasir.lastCustomer = c;
     if (!phone) {
       el.className = 'field-hint mt-2';
-      el.textContent = 'Ketik nomor pelanggan lama untuk mengambil data dan poin.';
+      el.textContent = 'Ketik nomor pelanggan lama untuk mengambil data dan poin. Tanpa nomor, transaksi dicatat sebagai pelanggan umum tanpa poin.';
       return;
     }
     if (c) {
@@ -850,7 +964,7 @@
       if (name && !name.value.trim()) name.value = c.nama_lengkap || '';
     } else {
       el.className = 'field-hint mt-2';
-      el.textContent = 'Nomor baru. Pelanggan akan dibuat otomatis saat disimpan.';
+      el.textContent = 'Nomor baru. Pelanggan akan dibuat otomatis dan mendapat poin.';
     }
   }
 
@@ -932,17 +1046,22 @@
 
   async function submitKasir(btn) {
     if (state.kasir.busy) return;
-    const name = ($('kasirNama') && $('kasirNama').value.trim()) || '';
+    let name = ($('kasirNama') && $('kasirNama').value.trim()) || '';
     const phone = ($('kasirTelepon') && $('kasirTelepon').value.trim()) || '';
-    if (!name) { U.errorToast('Nama pembeli wajib diisi.'); return; }
+    if (!name) {
+      if (!phone) name = 'Pelanggan Umum';
+      else { U.errorToast('Nama pembeli wajib diisi.'); return; }
+    }
     if (!state.kasir.lines.length) { U.errorToast('Tambahkan barang terlebih dahulu.'); return; }
     state.kasir.busy = true;
     if (!state.kasir.requestId) state.kasir.requestId = U.uid('KASIR');
+    const metode = ($('kasirMetode') && $('kasirMetode').value) || 'cod';
     const payload = {
       request_id: state.kasir.requestId,
       sumber: 'kasir',
       metode_kirim: 'ambil',
-      metode_bayar: ($('kasirMetode') && $('kasirMetode').value) || 'cod',
+      metode_bayar: metode,
+      bank_pilihan: metode === 'transfer' ? (($('kasirBank') && $('kasirBank').value) || 'BCA') : '',
       catatan: ($('kasirCatatan') && $('kasirCatatan').value) || '',
       store_nama: C.STORE.nama,
       pelanggan: {
@@ -1241,8 +1360,12 @@
 
   /* ------------------------------ Voucher ------------------------------- */
   function renderVoucher() {
+    if (!state.data) return;
     document.querySelectorAll('[data-voucher-tab]').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-voucher-tab') === state.voucherTab);
+      const active = btn.getAttribute('data-voucher-tab') === state.voucherTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.setAttribute('tabindex', active ? '0' : '-1');
     });
     document.querySelectorAll('[data-voucher-panel]').forEach(function (panel) {
       panel.classList.toggle('hidden', panel.getAttribute('data-voucher-panel') !== state.voucherTab);
@@ -2224,8 +2347,6 @@
     if (addProduct) addProduct.addEventListener('click', function () { openProductForm(); });
     const mutationBtn = $('stockMutationBtn');
     if (mutationBtn) mutationBtn.addEventListener('click', function () { openMutation(); });
-    const quickStock = $('quickStockBtn');
-    if (quickStock) quickStock.addEventListener('click', function () { openMutation(); });
     const addPromo = $('addPromoBtn');
     if (addPromo) addPromo.addEventListener('click', function () { openPromoForm(); });
     const bulkPromo = $('bulkPromoBtn');
@@ -2275,6 +2396,8 @@
     if (kasirSubmitBtn) kasirSubmitBtn.addEventListener('click', function () { submitKasir(kasirSubmitBtn); });
     const kasirProduct = $('kasirProduct');
     if (kasirProduct) kasirProduct.addEventListener('change', updateKasirStockNote);
+    const kasirMetode = $('kasirMetode');
+    if (kasirMetode) kasirMetode.addEventListener('change', syncKasirBank);
     const kasirQty = $('kasirQty');
     if (kasirQty) {
       kasirQty.addEventListener('keydown', function (e) {
@@ -2314,6 +2437,26 @@
         handleAction(act);
       }
     });
+
+    const voucherTablist = document.querySelector('[role="tablist"][aria-label="Jenis voucher"]');
+    if (voucherTablist) {
+      voucherTablist.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+        const tabs = Array.prototype.slice.call(voucherTablist.querySelectorAll('[data-voucher-tab]'));
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        e.preventDefault();
+        let nextIdx = idx;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        if (e.key === 'Home') nextIdx = 0;
+        if (e.key === 'End') nextIdx = tabs.length - 1;
+        const next = tabs[nextIdx];
+        state.voucherTab = next.getAttribute('data-voucher-tab');
+        renderVoucher();
+        next.focus();
+      });
+    }
 
     const filterMap = {
       orderSearch: function () { renderOrders(); },
@@ -2362,6 +2505,11 @@
     window.addEventListener('offline', function () {
       markOffline('Perangkat sedang offline. Data yang tampil mungkin sudah lama.');
     });
+    window.addEventListener('hashchange', function () {
+      if (!state.loggedIn) return;
+      const next = String(window.location.hash || '').replace(/^#/, '');
+      if (VIEW_META[next] && next !== state.view) switchView(next);
+    });
   }
 
   /* -------------------------------- Boot -------------------------------- */
@@ -2369,6 +2517,9 @@
   U.initFontScale();
   W.hydrateIcons(document);
   bindEvents();
+
+  const hashView = String(window.location.hash || '').replace(/^#/, '');
+  if (VIEW_META[hashView]) state.view = hashView;
 
   if (hasSession()) {
     showApp();

@@ -101,5 +101,5 @@ window.WGK.CONFIG = {
   CANCEL_STATUSES: ['Dibatalkan', 'Dikembalikan']
 };
 
-/* Karena API_URL terisi, aplikasi secara otomatis terhubung penuh ke Google Spreadsheet Anda */
-window.WGK.CONFIG.DEMO_MODE = !window.WGK.CONFIG.API_URL;
+/* API_URL terisi berarti mode live, kecuali ?demo=1 diminta secara eksplisit. */
+window.WGK.CONFIG.DEMO_MODE = /[?&]demo=1\b/.test(window.location.search) || !window.WGK.CONFIG.API_URL;

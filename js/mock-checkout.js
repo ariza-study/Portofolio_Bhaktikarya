@@ -19,6 +19,9 @@
       status: order.status,
       metode_kirim: order.metode_kirim,
       metode_bayar: order.metode_bayar,
+      metode_asal: order.metode_asal || order.metode_bayar,
+      bank_pilihan: order.bank_pilihan || '',
+      ewallet_pilihan: order.ewallet_pilihan || '',
       sumber: order.sumber,
       subtotal: Number(order.subtotal || 0),
       diskon_promo: Number(order.diskon_promo || 0),
@@ -270,6 +273,67 @@
     return { diskon: Math.max(0, Math.min(afterPromo - voucherDiskon, check.diskon)), kode: check.kode_promo };
   }
 
+  function findWalkinCustomer(db, nama) {
+    const target = String(nama || 'Pelanggan Umum').trim().toLowerCase();
+    return (db.pelanggan || []).find(function (c) {
+      const phone = String(c.telepon || '').replace(/\D/g, '');
+      return !phone && String(c.nama_lengkap || '').trim().toLowerCase() === target;
+    }) || null;
+  }
+
+  const BANK_CODES = ['BCA', 'MANDIRI', 'BRI'];
+  const EWALLET_CODES = ['GOPAY', 'OVO', 'DANA', 'SHOPEEPAY'];
+
+  function providerCode(choice, allowed, raw, prefixes) {
+    const value = String(choice || '').trim().toUpperCase();
+    if (allowed.indexOf(value) !== -1) return value;
+    const source = String(raw || '').toLowerCase();
+    for (let i = 0; i < prefixes.length; i++) {
+      if (source.indexOf(prefixes[i]) === 0) {
+        const candidate = source.slice(prefixes[i].length).toUpperCase();
+        if (allowed.indexOf(candidate) !== -1) return candidate;
+      }
+    }
+    return '';
+  }
+
+  function resolvePayment(rawMethod, bankChoice, walletChoice, isKasir) {
+    let raw = String(rawMethod || '').trim().toLowerCase();
+    if (!raw) raw = isKasir ? 'cod' : 'transfer';
+    if (raw === 'cod') return { metode: 'cod', asal: 'cod', bank: '', wallet: '' };
+    if (raw === 'qris') return { metode: 'qris', asal: 'qris', bank: '', wallet: '' };
+    if (raw.indexOf('transfer') === 0 || raw.indexOf('bank') === 0 || raw === 'tf') {
+      return {
+        metode: 'transfer',
+        asal: raw,
+        bank: providerCode(bankChoice, BANK_CODES, raw, ['transfer_', 'bank_']),
+        wallet: ''
+      };
+    }
+    if (raw.indexOf('ewallet') === 0 || raw.indexOf('wallet') === 0 || raw === 'e-wallet') {
+      return {
+        metode: 'transfer',
+        asal: raw,
+        bank: '',
+        wallet: providerCode(walletChoice, EWALLET_CODES, raw, ['ewallet_', 'wallet_'])
+      };
+    }
+    return {
+      metode: 'transfer',
+      asal: raw,
+      bank: providerCode(bankChoice, BANK_CODES, raw, ['transfer_', 'bank_']),
+      wallet: ''
+    };
+  }
+
+  function paymentStatusLabel(payment, isKasir) {
+    if (isKasir) return 'Dibayar';
+    if (payment.metode === 'cod') return 'Belum Dibayar (COD)';
+    if (payment.metode === 'qris') return 'Menunggu Scan QRIS';
+    if (payment.wallet) return 'Menunggu Transfer E-Wallet';
+    return 'Menunggu Transfer Bank';
+  }
+
   DB.checkout = async function (payload) {
     const input = payload || {};
     await new Promise(function (r) { setTimeout(r, 220); });
@@ -285,9 +349,13 @@
 
     const isKasir = input.sumber === 'kasir';
     const customerData = input.pelanggan || {};
-    const nama = String(customerData.nama_lengkap || '').trim();
+    let nama = String(customerData.nama_lengkap || '').trim();
     const telepon = U.normalizePhone(customerData.telepon || '');
-    if (!nama) throw new Error('Nama pelanggan wajib diisi.');
+    const isWalkin = isKasir && !U.phoneOk(telepon);
+    if (!nama) {
+      if (isWalkin) nama = 'Pelanggan Umum';
+      else throw new Error('Nama pelanggan wajib diisi.');
+    }
     if (!isKasir && !U.phoneOk(telepon)) throw new Error('Nomor WhatsApp belum valid. Contoh: 081234567890.');
     const metodeKirim = String(input.metode_kirim || '').toLowerCase() === 'ambil' ? 'ambil' : 'antar';
     if (!isKasir && metodeKirim === 'antar' && !String(customerData.alamat || '').trim()) {
@@ -295,9 +363,10 @@
     }
 
     let customer = H.customerByPhone(db, telepon);
+    if (isWalkin && !customer) customer = findWalkinCustomer(db, nama);
     let isNew = false;
     if (!customer) {
-      isNew = true;
+      isNew = !isWalkin;
       customer = {
         id: H.nextId(db, 'pelanggan', 'C', 3),
         nama_lengkap: nama,
@@ -338,12 +407,8 @@
     const nota = 'WGK-' + U.localDateKey(now).slice(2).replace(/-/g, '') + '-' +
       String(Math.floor(1000 + Math.random() * 9000));
     const open = R.storeOpen(settings, now);
-    const rawBayar = String(input.metode_bayar || 'qris').toLowerCase();
-    let metodeBayar = 'qris';
-    if (rawBayar === 'cod') metodeBayar = 'cod';
-    else if (rawBayar.indexOf('transfer') === 0 || rawBayar === 'bank') metodeBayar = rawBayar;
-    else if (rawBayar.indexOf('ewallet') === 0 || rawBayar === 'wallet') metodeBayar = rawBayar;
-    else metodeBayar = 'qris';
+    const payment = resolvePayment(input.metode_bayar, input.bank_pilihan, input.ewallet_pilihan, isKasir);
+    const metodeBayar = payment.metode;
 
     const status = isKasir ? 'Tiba di Lokasi' : 'Diterima';
     const isQris = !isKasir && (metodeBayar === 'qris');
@@ -361,12 +426,7 @@
       }
     }
 
-    let payStatus = 'Menunggu Pembayaran';
-    if (isKasir) payStatus = 'Dibayar';
-    else if (metodeBayar === 'cod') payStatus = 'Belum Dibayar (COD)';
-    else if (metodeBayar === 'qris') payStatus = 'Menunggu Scan QRIS';
-    else if (metodeBayar.indexOf('transfer') === 0) payStatus = 'Menunggu Transfer Bank';
-    else if (metodeBayar.indexOf('ewallet') === 0) payStatus = 'Menunggu Transfer E-Wallet';
+    const payStatus = paymentStatusLabel(payment, isKasir);
 
     const order = {
       nota_id: nota,
@@ -376,6 +436,9 @@
       status: status,
       metode_kirim: ship.metode,
       metode_bayar: metodeBayar,
+      metode_asal: payment.asal,
+      bank_pilihan: payment.bank,
+      ewallet_pilihan: payment.wallet,
       sumber: isKasir ? 'kasir' : 'online',
       ongkir: totals.ongkir,
       ongkir_gratis: !!ship.gratis,
@@ -443,7 +506,7 @@
 
     customer.total_belanja = Number(customer.total_belanja || 0) + totals.total_bayar;
     customer.updated_at = timestamp;
-    if (isKasir) awardPoints(db, order);
+    if (isKasir && U.phoneOk(telepon)) awardPoints(db, order);
 
     db.transaksi.push({
       id: 'TRX-' + now.getTime().toString(36).toUpperCase(),
@@ -452,6 +515,7 @@
       total_bayar: totals.total_bayar,
       status: status,
       metode_bayar: metodeBayar,
+      metode_asal: payment.asal,
       metode_kirim: ship.metode,
       ongkir: totals.ongkir
     });

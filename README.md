@@ -10,7 +10,7 @@ Aplikasi web e-commerce & manajemen operasional untuk **Warung Grosir Bhakti Kar
    - Checkout 3 langkah dengan perhitungan ongkir berbasis jarak/zona kelurahan, pilihan metode pembayaran (QRIS dinamis, Transfer Bank, E-Wallet, COD), integrasi pesan via WhatsApp, pelacakan nota pesanan, serta alert stok habis.
 2. **Konsol Pemilik / Admin (`admin.html`)**
    - Akses berbasis PIN (`ADMIN_PIN` di `js/config.js`, default demo `1234`) dan kunci API (`ADMIN_KEY`).
-   - Dashboard ringkasan harian, manajemen pesanan, inventori & stok live, katalog produk, promo produk, voucher & kode promo, bon pelanggan, data pelanggan, alert stok, log mutasi & rekonsiliasi stok, serta pengaturan toko & cadangan data.
+   - Dashboard ringkasan harian, kasir/POS penjualan langsung, manajemen pesanan, inventori & stok live, katalog produk, promo produk, voucher & kode promo, bon pelanggan, data pelanggan, alert stok, log mutasi & rekonsiliasi stok, serta pengaturan toko & cadangan data.
    - *(Catatan: tautan `daftar-harga.html` di panel admin merujuk ke halaman cetak harga yang script pendukungnya berada di `js/daftar-harga.js`, namun file HTML-nya belum disertakan dalam paket aset saat ini).*
 3. **Backend Google Apps Script (`apps-script/Code.gs`)**
    - Web App API untuk Google Spreadsheet yang menangani validasi transaksi, perhitungan ulang harga/ongkir/diskon/poin di sisi server, stok live, bon, dan backup spreadsheet.

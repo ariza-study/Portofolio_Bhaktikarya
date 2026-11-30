@@ -98,11 +98,12 @@ var TABLES = {
   kategori: ['id', 'nama_kategori', 'ikon', 'urutan', 'created_at'],
   transaksi: [
     'id', 'nota_id', 'tanggal', 'total_bayar', 'status', 'metode_bayar',
-    'metode_kirim', 'ongkir', 'created_at'
+    'metode_asal', 'metode_kirim', 'ongkir', 'created_at'
   ],
   pesanan: [
     'nota_id', 'request_id', 'pelanggan_id', 'tanggal', 'status', 'metode_kirim',
-    'metode_bayar', 'sumber', 'ongkir', 'ongkir_gratis', 'jarak_km', 'zona_id',
+    'metode_bayar', 'metode_asal', 'bank_pilihan', 'ewallet_pilihan', 'sumber',
+    'ongkir', 'ongkir_gratis', 'jarak_km', 'zona_id',
     'kurang_belanja', 'gratis_potensi', 'subtotal', 'diskon_promo',
     'diskon_reseller', 'subtotal_setelah_promo', 'voucher_kode', 'voucher_diskon',
     'kode_promo', 'diskon_kode', 'total_bayar', 'poin_didapat', 'poin_diberikan',
@@ -162,7 +163,7 @@ var TABLES = {
   meta: ['key', 'nilai']
 };
 
-var ENGINE_VERSION = 4;
+var ENGINE_VERSION = 5;
 var MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 /* ========================================================================== */
@@ -597,9 +598,9 @@ function styleSheet(sheet, headers) {
 /* ========================================================================== */
 
 var CACHE_KEYS = {
-  bootstrap: 'wgk_bootstrap_v4',
-  stock: 'wgk_stock_v4',
-  admin: 'wgk_admin_v4'
+  bootstrap: 'wgk_bootstrap_v5',
+  stock: 'wgk_stock_v5',
+  admin: 'wgk_admin_v5'
 };
 
 function cacheGet(key) {
@@ -877,6 +878,75 @@ function findCustomerByPhone(customers, phone) {
     if (normalizePhone(customers[i].telepon) === normalized) return customers[i];
   }
   return null;
+}
+
+/* Pelanggan kasir tanpa nomor tidak boleh membuat baris baru tiap transaksi.
+   Satu nama walk-in (default "Pelanggan Umum") dipakai ulang selama telepon kosong. */
+function findWalkinCustomer(customers, nama, phone) {
+  if (String(normalizePhone(phone)).replace(/\D/g, '').length >= 6) return null;
+  var target = String(cleanText(nama || '', 120) || 'Pelanggan Umum').trim().toLowerCase();
+  for (var i = 0; i < (customers || []).length; i++) {
+    var existingPhone = String(customers[i].telepon || '').replace(/\D/g, '');
+    if (existingPhone) continue;
+    var existingName = String(customers[i].nama_lengkap || '').trim().toLowerCase();
+    if (existingName === target) return customers[i];
+  }
+  return null;
+}
+
+var BANK_CODES = ['BCA', 'MANDIRI', 'BRI'];
+var EWALLET_CODES = ['GOPAY', 'OVO', 'DANA', 'SHOPEEPAY'];
+
+function providerCode(choice, allowed, raw, prefixes) {
+  var value = String(choice || '').trim().toUpperCase();
+  if (allowed.indexOf(value) !== -1) return value;
+  var source = String(raw || '').toLowerCase();
+  for (var i = 0; i < prefixes.length; i++) {
+    if (source.indexOf(prefixes[i]) === 0) {
+      var candidate = source.slice(prefixes[i].length).toUpperCase();
+      if (allowed.indexOf(candidate) !== -1) return candidate;
+    }
+  }
+  return '';
+}
+
+/* Kanonik: hanya cod, qris, atau transfer. Semua metode lain masuk transfer bank,
+   tidak boleh lagi disimpan sebagai qris. */
+function resolvePayment(rawMethod, bankChoice, walletChoice, isKasir) {
+  var raw = String(rawMethod || '').trim().toLowerCase();
+  if (!raw) raw = isKasir ? 'cod' : 'transfer';
+  if (raw === 'cod') return { metode: 'cod', asal: 'cod', bank: '', wallet: '' };
+  if (raw === 'qris') return { metode: 'qris', asal: 'qris', bank: '', wallet: '' };
+  if (raw.indexOf('transfer') === 0 || raw.indexOf('bank') === 0 || raw === 'tf') {
+    return {
+      metode: 'transfer',
+      asal: raw,
+      bank: providerCode(bankChoice, BANK_CODES, raw, ['transfer_', 'bank_']),
+      wallet: ''
+    };
+  }
+  if (raw.indexOf('ewallet') === 0 || raw.indexOf('wallet') === 0 || raw === 'e-wallet') {
+    return {
+      metode: 'transfer',
+      asal: raw,
+      bank: '',
+      wallet: providerCode(walletChoice, EWALLET_CODES, raw, ['ewallet_', 'wallet_'])
+    };
+  }
+  return {
+    metode: 'transfer',
+    asal: raw,
+    bank: providerCode(bankChoice, BANK_CODES, raw, ['transfer_', 'bank_']),
+    wallet: ''
+  };
+}
+
+function paymentStatusLabel(payment, isKasir) {
+  if (isKasir) return 'Dibayar';
+  if (payment.metode === 'cod') return 'Belum Dibayar (COD)';
+  if (payment.metode === 'qris') return 'Menunggu Scan QRIS';
+  if (payment.wallet) return 'Menunggu Transfer E-Wallet';
+  return 'Menunggu Transfer Bank';
 }
 
 function findZone(zones, payload, customer) {
@@ -1882,6 +1952,9 @@ function orderResult(order, ctx) {
     status: order.status,
     metode_kirim: order.metode_kirim,
     metode_bayar: order.metode_bayar,
+    metode_asal: order.metode_asal || order.metode_bayar,
+    bank_pilihan: order.bank_pilihan || '',
+    ewallet_pilihan: order.ewallet_pilihan || '',
     sumber: order.sumber,
     subtotal: num(order.subtotal),
     diskon_promo: num(order.diskon_promo),
@@ -2698,7 +2771,11 @@ function apiCheckout(body) {
   var customerData = input.pelanggan || {};
   var nama = cleanText(customerData.nama_lengkap || '', 120);
   var telepon = normalizePhone(customerData.telepon || '');
-  if (!nama) throw new Error('Nama pelanggan wajib diisi.');
+  var isWalkin = isKasir && !phoneOk(telepon);
+  if (!nama) {
+    if (isWalkin) nama = 'Pelanggan Umum';
+    else throw new Error('Nama pelanggan wajib diisi.');
+  }
   if (!isKasir && !phoneOk(telepon)) throw new Error('Nomor WhatsApp belum valid. Contoh: 081234567890.');
   var metodeKirim = String(input.metode_kirim || '').toLowerCase() === 'ambil' ? 'ambil' : 'antar';
   if (!isKasir && metodeKirim === 'antar' && !String(customerData.alamat || '').trim()) {
@@ -2707,10 +2784,11 @@ function apiCheckout(body) {
 
   var customers = readCustomers();
   var customer = findCustomerByPhone(customers, telepon);
+  if (isWalkin && !customer) customer = findWalkinCustomer(customers, nama, telepon);
   var isNew = false;
   var timestamp = nowIso();
   if (!customer) {
-    isNew = true;
+    isNew = !isWalkin;
     customer = {
       id: nextId('C', 'pelanggan', 'id', 3),
       nama_lengkap: nama,
@@ -2758,7 +2836,8 @@ function apiCheckout(body) {
 
   var nota = makeNota(now);
   var open = storeOpen(settings, now);
-  var metodeBayar = String(input.metode_bayar || '').toLowerCase() === 'cod' ? 'cod' : 'qris';
+  var payment = resolvePayment(input.metode_bayar, input.bank_pilihan, input.ewallet_pilihan, isKasir);
+  var metodeBayar = payment.metode;
   var status = isKasir ? 'Tiba di Lokasi' : 'Diterima';
   var orderRow = {
     nota_id: nota,
@@ -2768,6 +2847,9 @@ function apiCheckout(body) {
     status: status,
     metode_kirim: ship.metode,
     metode_bayar: metodeBayar,
+    metode_asal: payment.asal,
+    bank_pilihan: payment.bank,
+    ewallet_pilihan: payment.wallet,
     sumber: isKasir ? 'kasir' : 'online',
     ongkir: money.ongkir,
     ongkir_gratis: !!ship.gratis,
@@ -2791,7 +2873,7 @@ function apiCheckout(body) {
     toko_tutup: !open.buka,
     toko_pesan: open.buka ? '' : open.pesan,
     catatan: cleanText(input.catatan || '', 500),
-    pembayaran_status: isKasir ? 'Dibayar' : (metodeBayar === 'cod' ? 'Belum Dibayar (COD)' : 'Menunggu Pembayaran'),
+    pembayaran_status: paymentStatusLabel(payment, isKasir),
     qr_payload: !isKasir && metodeBayar === 'qris'
       ? ('QRIS.SIMULASI|' + (input.store_nama || CONFIG.STORE.nama) + '|' + nota + '|' + money.total_bayar + '|' + now.getTime())
       : '',
@@ -2858,7 +2940,7 @@ function apiCheckout(body) {
     updated_at: timestamp
   });
 
-  if (isKasir) awardPoints(orderRow, customer, settings);
+  if (isKasir && phoneOk(telepon)) awardPoints(orderRow, customer, settings);
 
   appendObject('transaksi', {
     id: 'TRX-' + now.getTime().toString(36).toUpperCase(),
@@ -2867,6 +2949,7 @@ function apiCheckout(body) {
     total_bayar: money.total_bayar,
     status: status,
     metode_bayar: metodeBayar,
+    metode_asal: payment.asal,
     metode_kirim: ship.metode,
     ongkir: money.ongkir,
     created_at: timestamp
