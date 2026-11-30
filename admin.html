@@ -215,11 +215,11 @@
               <span data-icon="type" data-icon-class="w-4 h-4"></span>
               <span id="fontCycleLabel">Huruf Biasa</span>
             </button>
-            <div class="hidden md:flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-2">
+            <div class="sync-pill items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3 py-2">
               <span id="adminSyncDot" class="live-dot"></span>
               <span id="adminSyncLabel" class="text-sm font-semibold text-slate-600">Menghubungkan...</span>
             </div>
-            <span id="adminModeBadge" class="hidden sm:inline-flex badge badge-amber">DEMO</span>
+            <span id="adminModeBadge" class="mode-badge badge badge-amber">DEMO</span>
             <button type="button" id="refreshDataBtn" class="btn btn-outline btn-icon !bg-white !min-h-[3rem]" aria-label="Muat ulang data" title="Muat ulang data">
               <span data-icon="refresh" data-icon-class="w-5 h-5"></span>
             </button>
@@ -244,6 +244,10 @@
           <span id="offlineBannerText">Koneksi terputus. Data yang tampil mungkin sudah lama.</span>
           <button type="button" id="offlineRetryBtn" class="btn btn-outline btn-sm ml-auto">Coba Lagi</button>
         </div>
+        <div id="adminBusyBar" role="status" aria-live="polite" class="hidden mb-4 flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2.5 text-sm font-bold text-brand-800">
+          <span class="spinner"></span>
+          <span id="adminBusyText">Memuat data terbaru...</span>
+        </div>
 
         <!-- ========================= HARI INI ========================= -->
         <section id="view-hari-ini" class="view-section">
@@ -254,6 +258,11 @@
               <p id="todayDate" class="text-sm text-slate-500 mt-1"></p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <div class="seg" role="group" aria-label="Rentang ringkasan">
+                <button type="button" class="seg-btn active" data-dash-range="today" aria-pressed="true">Hari ini</button>
+                <button type="button" class="seg-btn" data-dash-range="7" aria-pressed="false">7 hari</button>
+                <button type="button" class="seg-btn" data-dash-range="30" aria-pressed="false">30 hari</button>
+              </div>
               <span class="badge badge-emerald"><span class="live-dot !w-1.5 !h-1.5"></span> Stok live</span>
               <button type="button" class="btn btn-outline btn-sm font-bold" data-view="stok-live">Buka Stok Live <span data-icon="arrow-right" data-icon-class="w-4 h-4"></span></button>
             </div>
@@ -263,20 +272,22 @@
             <div class="admin-stat">
               <div class="flex items-start justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-brand-50 text-brand-700 grid place-items-center"><span data-icon="wallet" data-icon-class="w-5 h-5"></span></span>
-                <span class="badge badge-emerald">Hari ini</span>
+                <span id="metricOmsetBadge" class="badge badge-emerald">Hari ini</span>
               </div>
-              <p class="text-sm font-bold text-slate-500 mt-4">Omset hari ini</p>
+              <p id="metricOmsetLabel" class="text-sm font-bold text-slate-500 mt-4">Omset hari ini</p>
               <p id="metricOmset" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">Rp 0</p>
               <p id="metricOmsetSub" class="text-xs text-slate-500 mt-1">Belum ada transaksi</p>
+              <button type="button" class="btn btn-ghost btn-sm mt-2 font-bold" data-dash="orders">Rincian pesanan <span data-icon="arrow-right" data-icon-class="w-4 h-4"></span></button>
             </div>
             <div class="admin-stat">
               <div class="flex items-start justify-between gap-2">
                 <span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 grid place-items-center"><span data-icon="clipboard" data-icon-class="w-5 h-5"></span></span>
-                <span class="badge badge-amber">Hari ini</span>
+                <span id="metricOrdersBadge" class="badge badge-amber">Hari ini</span>
               </div>
-              <p class="text-sm font-bold text-slate-500 mt-4">Pesanan hari ini</p>
+              <p id="metricOrdersLabel" class="text-sm font-bold text-slate-500 mt-4">Pesanan hari ini</p>
               <p id="metricOrders" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">0</p>
               <p id="metricOrdersSub" class="text-xs text-slate-500 mt-1">0 perlu diproses</p>
+              <button type="button" class="btn btn-ghost btn-sm mt-2 font-bold" data-dash="orders">Lihat pesanan <span data-icon="arrow-right" data-icon-class="w-4 h-4"></span></button>
             </div>
             <div class="admin-stat">
               <div class="flex items-start justify-between gap-2">
@@ -286,6 +297,7 @@
               <p class="text-sm font-bold text-slate-500 mt-4">Perlu diproses</p>
               <p id="metricProcess" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">0</p>
               <p id="metricProcessSub" class="text-xs text-slate-500 mt-1">Diterima &amp; dikemas</p>
+              <button type="button" class="btn btn-ghost btn-sm mt-2 font-bold" data-dash="pending">Proses sekarang <span data-icon="arrow-right" data-icon-class="w-4 h-4"></span></button>
             </div>
             <div class="admin-stat">
               <div class="flex items-start justify-between gap-2">
@@ -295,6 +307,7 @@
               <p class="text-sm font-bold text-slate-500 mt-4">Stok kritis</p>
               <p id="metricLow" class="font-display text-2xl md:text-3xl font-extrabold text-brand-950 mt-0.5">0</p>
               <p id="metricLowSub" class="text-xs text-slate-500 mt-1">0 produk habis</p>
+              <button type="button" class="btn btn-ghost btn-sm mt-2 font-bold" data-dash="low-stock">Lihat stok <span data-icon="arrow-right" data-icon-class="w-4 h-4"></span></button>
             </div>
           </div>
 
@@ -390,7 +403,7 @@
             </div>
           </div>
 
-          <div class="card mt-4 overflow-hidden">
+          <div class="card mt-4 overflow-hidden live-table-wrap">
             <div class="scroll-x">
               <table class="data-table !min-w-[900px]"><caption class="sr-only">Stok live hari ini</caption>
                 <thead><tr><th scope="col">Produk</th><th scope="col">Awal</th><th scope="col">Masuk</th><th scope="col">Keluar</th><th scope="col">Sisa</th><th scope="col">Status</th><th scope="col">Cek</th><th scope="col" class="text-right">Aksi</th></tr></thead>
@@ -398,6 +411,7 @@
               </table>
             </div>
           </div>
+          <div id="liveCards" class="md:hidden mt-4 space-y-2"></div>
 
           <div class="grid xl:grid-cols-[1.4fr_1fr] gap-4 mt-4">
             <div class="card p-4 md:p-5">
@@ -432,13 +446,14 @@
           </div>
 
           <div class="card p-4 mt-5">
-            <div class="grid sm:grid-cols-[1fr_210px_auto] gap-2.5">
+            <div class="grid gap-2.5 md:grid-cols-[1fr_190px_190px]">
               <div class="relative">
                 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
                 <input id="orderSearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari nota, nama, atau telepon...">
               </div>
               <select id="orderStatusFilter" class="select min-h-[3rem] font-semibold">
                 <option value="all">Semua status</option>
+                <option value="pending">Perlu diproses</option>
                 <option value="Diterima">Diterima</option>
                 <option value="Dikemas">Dikemas</option>
                 <option value="Dalam Kurir">Dalam Kurir</option>
@@ -446,18 +461,52 @@
                 <option value="Dibatalkan">Dibatalkan</option>
                 <option value="Dikembalikan">Dikembalikan</option>
               </select>
-              <button type="button" id="clearOrderFilter" class="btn btn-ghost font-bold">Reset</button>
+              <select id="orderPaymentFilter" class="select min-h-[3rem] font-semibold">
+                <option value="all">Semua pembayaran</option>
+                <option value="unpaid">Belum dibayar</option>
+                <option value="paid">Sudah dibayar</option>
+                <option value="cod">COD / Tunai</option>
+                <option value="qris">QRIS</option>
+                <option value="transfer">Transfer bank</option>
+              </select>
             </div>
+            <div class="grid gap-2.5 md:grid-cols-[1fr_1fr_auto] mt-2.5">
+              <div>
+                <label class="label" for="orderDateFrom">Dari tanggal</label>
+                <input id="orderDateFrom" type="date" class="input min-h-[3rem] font-semibold">
+              </div>
+              <div>
+                <label class="label" for="orderDateTo">Sampai tanggal</label>
+                <input id="orderDateTo" type="date" class="input min-h-[3rem] font-semibold">
+              </div>
+              <button type="button" id="clearOrderFilter" class="btn btn-ghost font-bold md:self-end md:min-h-[3rem]">Reset filter</button>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+              <span id="orderSelectedLabel" class="text-sm font-extrabold text-brand-950">0 dipilih</span>
+              <button type="button" id="orderBulkAll" class="btn btn-outline btn-sm font-bold">Pilih semua tampil</button>
+              <button type="button" id="orderBulkClear" class="btn btn-ghost btn-sm font-bold">Bersihkan</button>
+              <div class="flex flex-wrap items-center gap-2 ml-auto">
+                <select id="orderBulkStatus" class="select !min-h-[2.75rem] text-sm font-semibold" aria-label="Status tujuan aksi massal">
+                  <option value="Dikemas">Tandai Dikemas</option>
+                  <option value="Dalam Kurir">Tandai Dalam Kurir</option>
+                  <option value="Tiba di Lokasi">Tandai Tiba di Lokasi</option>
+                </select>
+                <button type="button" id="orderBulkApply" class="btn btn-primary btn-sm font-bold">Terapkan</button>
+                <button type="button" id="orderPickList" class="btn btn-outline btn-sm font-bold"><span data-icon="printer" data-icon-class="w-4 h-4"></span> Pick-list</button>
+              </div>
+            </div>
+            <p class="field-hint mt-2">Aksi massal hanya memproses pesanan yang berada satu langkah sebelum status tujuan. Pick-list memakai pesanan terpilih, atau semua hasil filter bila belum ada yang dipilih.</p>
           </div>
 
-          <div class="card mt-4 overflow-hidden">
+          <div class="card mt-4 overflow-hidden order-table-wrap">
             <div class="scroll-x">
-              <table class="data-table !min-w-[980px]"><caption class="sr-only">Daftar pesanan</caption>
-                <thead><tr><th scope="col">Nota</th><th scope="col">Tanggal</th><th scope="col">Pelanggan</th><th scope="col">Item</th><th scope="col">Total</th><th scope="col">Bayar</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
+              <table class="data-table !min-w-[1020px]"><caption class="sr-only">Daftar pesanan</caption>
+                <thead><tr><th scope="col" class="w-10"><input id="orderSelectAll" type="checkbox" class="w-5 h-5" aria-label="Pilih semua pesanan yang tampil"></th><th scope="col">Nota</th><th scope="col">Tanggal</th><th scope="col">Pelanggan</th><th scope="col">Item</th><th scope="col">Total</th><th scope="col">Bayar</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="ordersTableBody"></tbody>
               </table>
             </div>
           </div>
+          <div id="ordersCards" class="md:hidden mt-4 space-y-2"></div>
         </section>
 
         <!-- ========================= KASIR ========================= -->
@@ -597,7 +646,7 @@
 
           <div class="card mt-4 overflow-hidden">
             <div class="scroll-x">
-              <table class="data-table !min-w-[900px]"><caption class="sr-only">Stok inventori</caption>
+              <table class="data-table table-cards !min-w-[900px]"><caption class="sr-only">Stok inventori</caption>
                 <thead><tr><th scope="col">Produk</th><th scope="col">Kategori</th><th scope="col">Harga beli</th><th scope="col">Harga jual</th><th scope="col">Stok</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="inventoryTableBody"></tbody>
               </table>
@@ -621,7 +670,7 @@
           <div id="promoSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5"></div>
           <div class="card mt-4 overflow-hidden">
             <div class="scroll-x">
-              <table class="data-table !min-w-[980px]"><caption class="sr-only">Promo produk</caption>
+              <table class="data-table table-cards !min-w-[980px]"><caption class="sr-only">Promo produk</caption>
                 <thead><tr><th scope="col">Produk</th><th scope="col">Harga normal</th><th scope="col">Harga promo</th><th scope="col">Diskon</th><th scope="col">Mulai</th><th scope="col">Selesai</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="promoTableBody"></tbody>
               </table>
@@ -655,7 +704,7 @@
               <span id="voucherCatalogCount" class="badge badge-slate">0 voucher</span>
             </div>
             <div class="scroll-x">
-              <table class="data-table !min-w-[860px]"><caption class="sr-only">Katalog voucher</caption>
+              <table class="data-table table-cards !min-w-[860px]"><caption class="sr-only">Katalog voucher</caption>
                 <thead><tr><th scope="col">Nama</th><th scope="col">Poin</th><th scope="col">Nilai</th><th scope="col">Min. belanja</th><th scope="col">Masa berlaku</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="voucherCatalogBody"></tbody>
               </table>
@@ -665,7 +714,7 @@
           <div data-voucher-panel="dimiliki" id="voucherPanelDimiliki" role="tabpanel" aria-labelledby="tabVoucherDimiliki" class="card mt-4 overflow-hidden hidden">
             <div class="p-4 md:p-5"><h3 class="text-lg font-extrabold text-brand-950">Voucher pelanggan</h3><p class="text-sm text-slate-500 mt-0.5">Status voucher berubah otomatis saat dipakai atau kedaluwarsa.</p></div>
             <div class="scroll-x">
-              <table class="data-table !min-w-[900px]"><caption class="sr-only">Voucher pelanggan</caption>
+              <table class="data-table table-cards !min-w-[900px]"><caption class="sr-only">Voucher pelanggan</caption>
                 <thead><tr><th scope="col">Kode</th><th scope="col">Pelanggan</th><th scope="col">Voucher</th><th scope="col">Nilai</th><th scope="col">Status</th><th scope="col">Berakhir</th><th scope="col">Nota pakai</th></tr></thead>
                 <tbody id="voucherOwnedBody"></tbody>
               </table>
@@ -675,7 +724,7 @@
           <div data-voucher-panel="kode" id="voucherPanelKode" role="tabpanel" aria-labelledby="tabVoucherKode" class="card mt-4 overflow-hidden hidden">
             <div class="p-4 md:p-5"><h3 class="text-lg font-extrabold text-brand-950">Kode promo umum</h3><p class="text-sm text-slate-500 mt-0.5">Dipakai pelanggan di kolom kode promo saat checkout. Tidak bisa digabung dengan voucher.</p></div>
             <div class="scroll-x">
-              <table class="data-table !min-w-[900px]"><caption class="sr-only">Kode promo umum</caption>
+              <table class="data-table table-cards !min-w-[900px]"><caption class="sr-only">Kode promo umum</caption>
                 <thead><tr><th scope="col">Kode</th><th scope="col">Tipe</th><th scope="col">Nilai</th><th scope="col">Min. belanja</th><th scope="col">Masa berlaku</th><th scope="col">Kuota</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="kodePromoBody"></tbody>
               </table>
@@ -696,7 +745,7 @@
           <div id="bonSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5"></div>
           <div class="card mt-4 overflow-hidden">
             <div class="scroll-x">
-              <table class="data-table !min-w-[960px]"><caption class="sr-only">Bon pelanggan</caption>
+              <table class="data-table table-cards !min-w-[960px]"><caption class="sr-only">Bon pelanggan</caption>
                 <thead><tr><th scope="col">Bon</th><th scope="col">Pelanggan</th><th scope="col">Total</th><th scope="col">Sisa</th><th scope="col">Jatuh tempo</th><th scope="col">Status</th><th scope="col">Keterangan</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="bonTableBody"></tbody>
               </table>
@@ -728,7 +777,7 @@
 
           <div class="card mt-4 overflow-hidden">
             <div class="scroll-x">
-              <table class="data-table !min-w-[980px]"><caption class="sr-only">Data pelanggan</caption>
+              <table class="data-table table-cards !min-w-[980px]"><caption class="sr-only">Data pelanggan</caption>
                 <thead><tr><th scope="col">Pelanggan</th><th scope="col">Kontak</th><th scope="col">Alamat</th><th scope="col">Tipe</th><th scope="col">Poin</th><th scope="col">Total belanja</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="customersTableBody"></tbody>
               </table>
@@ -752,7 +801,7 @@
           </div>
           <div class="card mt-4 overflow-hidden">
             <div class="scroll-x">
-              <table class="data-table !min-w-[900px]"><caption class="sr-only">Daftar tunggu stok</caption>
+              <table class="data-table table-cards !min-w-[900px]"><caption class="sr-only">Daftar tunggu stok</caption>
                 <thead><tr><th scope="col">Produk</th><th scope="col">Pelanggan</th><th scope="col">WhatsApp</th><th scope="col">Status</th><th scope="col">Sejak</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="alertTableBody"></tbody>
               </table>
@@ -806,7 +855,7 @@
                 </div>
                 <div id="zoneTableWrap" class="mt-3 overflow-hidden rounded-xl border border-slate-100">
                   <div class="scroll-x">
-                    <table class="data-table !min-w-[540px]"><caption class="sr-only">Zona ongkir</caption>
+                    <table class="data-table table-cards !min-w-[540px]"><caption class="sr-only">Zona ongkir</caption>
                       <thead><tr><th scope="col">Kelurahan</th><th scope="col">Jarak</th><th scope="col">Tarif</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                       <tbody id="zoneTableBody"></tbody>
                     </table>
@@ -862,12 +911,12 @@
                 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
                 <input id="catalogSearch" type="search" class="input !pl-11 min-h-[3rem] font-semibold" placeholder="Cari nama produk, kategori, atau ID...">
               </div>
-              <span id="catalogCountLabel" class="hidden sm:flex items-center px-3 text-sm font-bold text-slate-500">0 produk</span>
+              <span id="catalogCountLabel" class="catalog-count items-center px-3 text-sm font-bold text-slate-500">0 produk</span>
             </div>
           </div>
           <div class="card mt-4 overflow-hidden">
             <div class="scroll-x">
-              <table class="data-table !min-w-[1020px]"><caption class="sr-only">Katalog produk</caption>
+              <table class="data-table table-cards !min-w-[1020px]"><caption class="sr-only">Katalog produk</caption>
                 <thead><tr><th scope="col">Produk</th><th scope="col">Kategori</th><th scope="col">Harga jual</th><th scope="col">Harga reseller</th><th scope="col">Stok</th><th scope="col">Badge</th><th scope="col">Status</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody id="catalogTableBody"></tbody>
               </table>
@@ -889,7 +938,7 @@
           <div class="card mt-5 overflow-hidden">
             <div class="p-4 md:p-5"><h3 class="text-lg font-extrabold text-brand-950">Rekonsiliasi hari ini</h3><p class="text-sm text-slate-500 mt-0.5">Awal + masuk − keluar = sisa. Selisih perlu diperiksa.</p></div>
             <div class="scroll-x">
-              <table class="data-table !min-w-[860px]"><caption class="sr-only">Rekonsiliasi stok hari ini</caption>
+              <table class="data-table table-cards !min-w-[860px]"><caption class="sr-only">Rekonsiliasi stok hari ini</caption>
                 <thead><tr><th scope="col">Produk</th><th scope="col">Awal hari</th><th scope="col">Masuk</th><th scope="col">Keluar</th><th scope="col">Sisa</th><th scope="col">Hitung ulang</th><th scope="col">Hasil</th></tr></thead>
                 <tbody id="dailyReconBody"></tbody>
               </table>
@@ -913,7 +962,7 @@
 
           <div class="card mt-4 overflow-hidden">
             <div class="scroll-x">
-              <table class="data-table !min-w-[960px]"><caption class="sr-only">Log mutasi stok</caption>
+              <table class="data-table table-cards !min-w-[960px]"><caption class="sr-only">Log mutasi stok</caption>
                 <thead><tr><th scope="col">Tanggal</th><th scope="col">Produk</th><th scope="col">Jenis</th><th scope="col">Jumlah</th><th scope="col">Stok</th><th scope="col">Keterangan</th><th scope="col">Referensi</th></tr></thead>
                 <tbody id="stockLogTableBody"></tbody>
               </table>
@@ -922,6 +971,16 @@
         </section>
       </main>
     </div>
+
+    <nav id="mobileNav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-xl" aria-label="Navigasi cepat">
+      <div class="grid grid-cols-5">
+        <button type="button" class="mobile-nav-link active" data-view="hari-ini"><span data-icon="home" data-icon-class="w-5 h-5"></span><span>Dashboard</span></button>
+        <button type="button" class="mobile-nav-link" data-view="pesanan"><span class="relative"><span data-icon="clipboard" data-icon-class="w-5 h-5"></span><span id="mobileOrderBadge" class="mobile-nav-badge hidden">0</span></span><span>Pesanan</span></button>
+        <button type="button" class="mobile-nav-link" data-view="kasir"><span data-icon="cart" data-icon-class="w-5 h-5"></span><span>Kasir</span></button>
+        <button type="button" class="mobile-nav-link" data-view="stok-live"><span data-icon="refresh" data-icon-class="w-5 h-5"></span><span>Stok</span></button>
+        <button type="button" class="mobile-nav-link" id="mobileMoreBtn"><span data-icon="menu" data-icon-class="w-5 h-5"></span><span>Lainnya</span></button>
+      </div>
+    </nav>
   </div>
 
   <!-- ============================== GENERIC MODAL ============================== -->
