@@ -70,6 +70,7 @@ Portofolio_Bhaktikarya/
 - [`docs/PANDUAN-OWNER.md`](docs/PANDUAN-OWNER.md) — Panduan penggunaan Konsol Pemilik (`admin.html`) sehari-hari.
 - [`docs/ACTION-PLAN.md`](docs/ACTION-PLAN.md) — Rencana kerja pengembangan dan penataan modul proyek.
 - [`docs/BACKLOG.md`](docs/BACKLOG.md) — Catatan status pengerjaan dan daftar backlog fitur.
+- [`docs/PROGRESS.md`](docs/PROGRESS.md) — Checklist progres Fase 1–3, item yang belum selesai, dan urutan eksekusi berikutnya.
 
 ## Cara Menjalankan Proyek
 
