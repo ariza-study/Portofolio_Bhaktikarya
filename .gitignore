@@ -1,0 +1,12 @@
+# System files
+.DS_Store
+Thumbs.db
+
+# Editor & IDE
+.vscode/
+
+# Environment variables
+.env
+
+# Dependencies
+node_modules/
