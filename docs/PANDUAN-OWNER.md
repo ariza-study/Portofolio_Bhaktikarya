@@ -21,8 +21,16 @@ Ini halaman pertama yang terbuka. Di sini ada empat angka penting:
 
 1. **Omset hari ini** — uang masuk dari pesanan hari ini.
 2. **Pesanan hari ini** — jumlah pesanan hari ini.
-3. **Stok kritis** — barang yang hampir habis.
-4. **Poin pelanggan** — poin yang diberikan hari ini.
+3. **Perlu diproses** — pesanan berstatus Diterima atau Dikemas.
+4. **Stok kritis** — barang yang hampir habis.
+
+Gunakan pilihan **Hari ini / 7 hari / 30 hari** di kanan atas untuk melihat
+omset dan jumlah pesanan pada rentang tersebut. Setiap kartu angka punya
+tombol cepat: **Rincian pesanan**, **Lihat pesanan**, **Proses sekarang**, dan
+**Lihat stok**.
+
+Di HP, lima menu utama tersedia di bar bawah: Dashboard, Pesanan, Kasir, Stok,
+dan Lainnya. Tombol **Lainnya** membuka seluruh menu seperti di komputer.
 
 Di bawahnya ada tiga tombol besar:
 
@@ -54,10 +62,21 @@ berubah tanpa perlu menutup halaman.
 Buka menu **Pesanan**.
 
 1. Cari nomor nota atau nama pelanggan.
-2. Tekan pesanan untuk melihat barang, alamat, ongkir, dan total.
-3. Tekan tombol status berikutnya:
+2. Persempit daftar dengan filter status, pembayaran (belum dibayar, sudah
+   dibayar, COD, QRIS, transfer), dan rentang tanggal.
+3. Tekan pesanan untuk melihat barang, alamat, ongkir, dan total.
+4. Tekan tombol status berikutnya:
    **Diterima → Dikemas → Dalam Kurir → Tiba di Lokasi**.
-4. Saat pesanan **Tiba di Lokasi**, poin pelanggan otomatis diberikan.
+5. Saat pesanan **Tiba di Lokasi**, poin pelanggan otomatis diberikan dan
+   sistem meminta konfirmasi lebih dulu.
+
+Untuk banyak pesanan sekaligus centang pesanan, pilih status tujuan, lalu tekan
+**Terapkan**. Aksi massal hanya memproses pesanan yang tepat satu langkah di
+bawah status tujuan. Tombol **Pick-list** mencetak daftar barang untuk disiapkan
+gudang; bila belum ada yang dicentang, semua hasil filter yang dicetak.
+
+Di HP, daftar pesanan tampil sebagai kartu agar mudah dibaca tanpa menggeser
+tabel ke samping.
 
 Status tidak bisa dimundurkan. Bila perlu membatalkan, gunakan **Batalkan** dan
 tulis alasannya. Bila barang dikembalikan, gunakan **Kembalikan**.

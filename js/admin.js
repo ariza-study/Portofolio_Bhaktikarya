@@ -43,9 +43,14 @@
     offline: false,
     lastLiveAt: 0,
     voucherTab: 'katalog',
+    dashRange: 'today',
+    selectedOrders: {},
     filters: {
       orderSearch: '',
       orderStatus: 'all',
+      orderPayment: 'all',
+      orderFrom: '',
+      orderTo: '',
       liveSearch: '',
       liveStatus: 'all',
       inventorySearch: '',
@@ -79,7 +84,24 @@
 
   function setHtml(id, value) {
     const el = $(id);
-    if (el) el.innerHTML = value == null ? '' : value;
+    if (el) {
+      el.innerHTML = value == null ? '' : value;
+      const table = el.closest('table.table-cards');
+      if (table) labelTableRows(table);
+    }
+  }
+
+  function labelTableRows(table) {
+    const heads = Array.prototype.slice.call(table.querySelectorAll('thead th')).map(function (th) {
+      return String(th.textContent || '').trim();
+    });
+    table.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.prototype.slice.call(tr.children).forEach(function (cell, index) {
+        if (cell.tagName !== 'TD') return;
+        if (cell.hasAttribute('colspan')) return;
+        if (!cell.getAttribute('data-label')) cell.setAttribute('data-label', heads[index] || '');
+      });
+    });
   }
 
   function show(id, yes) {
@@ -360,6 +382,7 @@
     state.loading = true;
     setText('adminSyncLabel', 'Memuat data...');
     show('adminLoadError', false);
+    show('adminBusyBar', true);
     try {
       const data = await API.adminData();
       state.data = data;
@@ -382,6 +405,7 @@
       reportError(err, function () { loadData(); }, 'Data gagal dimuat');
     } finally {
       state.loading = false;
+      show('adminBusyBar', false);
     }
   }
 
@@ -406,7 +430,7 @@
     const demo = !!C.DEMO_MODE;
     setText('adminModeBadge', demo ? 'DEMO' : 'LIVE');
     const modeBadge = $('adminModeBadge');
-    if (modeBadge) modeBadge.className = 'hidden sm:inline-flex badge ' + (demo ? 'badge-amber' : 'badge-emerald');
+    if (modeBadge) modeBadge.className = 'mode-badge badge ' + (demo ? 'badge-amber' : 'badge-emerald');
     setText('sidebarModeLabel', demo ? 'Mode Demo' : 'Mode Live');
     setText('sidebarModeHint', demo
       ? 'Data demo disimpan di browser ini.'
@@ -454,6 +478,7 @@
     const low = Number(dash.stok_kritis || 0);
     const wait = (state.data.stok_alert || []).filter(function (a) { return a.status === 'menunggu'; }).length;
     setBadge('sideOrderBadge', need);
+    setBadge('mobileOrderBadge', need);
     setBadge('sideLiveBadge', low);
     setBadge('sideAlertBadge', wait);
   }
@@ -480,6 +505,19 @@
       if (active) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     });
+    document.querySelectorAll('.mobile-nav-link[data-view]').forEach(function (btn) {
+      const active = btn.getAttribute('data-view') === next;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+    const moreBtn = $('mobileMoreBtn');
+    if (moreBtn) {
+      const isMore = ['hari-ini', 'pesanan', 'kasir', 'stok-live'].indexOf(next) === -1;
+      moreBtn.classList.toggle('active', isMore);
+      if (isMore) moreBtn.setAttribute('aria-current', 'page');
+      else moreBtn.removeAttribute('aria-current');
+    }
     renderHeader();
     renderCurrentView();
     closeSidebar();
@@ -530,24 +568,62 @@
   }
 
   /* ----------------------------- Hari Ini ------------------------------- */
+  function dashDays() {
+    return state.dashRange === '7' ? 7 : state.dashRange === '30' ? 30 : 1;
+  }
+
+  function dashRangeStart(days) {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - Math.max(0, days - 1));
+    return start;
+  }
+
+  function dashPeriodOrders(days) {
+    if (days <= 1) return null;
+    const start = dashRangeStart(days).getTime();
+    return orders().filter(function (o) {
+      return !R.isCancelStatus(o.status) && new Date(o.tanggal).getTime() >= start;
+    });
+  }
+
+  function renderDashRangeUI() {
+    document.querySelectorAll('[data-dash-range]').forEach(function (btn) {
+      const active = btn.getAttribute('data-dash-range') === state.dashRange;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
   function renderToday() {
     const dash = state.data.dashboard || {};
-    const now = new Date();
+    const days = dashDays();
+    const period = dashPeriodOrders(days);
+    const omset = period
+      ? period.reduce(function (sum, o) { return sum + Number(o.total_bayar || 0); }, 0)
+      : Number(dash.omset_hari_ini || 0);
+    const count = period ? period.length : Number(dash.pesanan_hari_ini || 0);
+    const badge = days === 1 ? 'Hari ini' : days + ' hari';
+    const label = days === 1 ? 'hari ini' : days + ' hari';
     setText('todayGreeting', U.greeting() + ', Pemilik.');
     setText('todayDate', U.todayLong());
-    setText('metricOmset', money(dash.omset_hari_ini || 0));
-    setText('metricOmsetSub', (dash.pesanan_hari_ini || 0) + ' pesanan tercatat');
-    setText('metricOrders', String(dash.pesanan_hari_ini || 0));
-    setText('metricOrdersSub', (dash.perlu_diproses || 0) + ' perlu diproses');
+    setText('metricOmsetLabel', 'Omset ' + label);
+    setText('metricOrdersLabel', 'Pesanan ' + label);
+    setText('metricOmsetBadge', badge);
+    setText('metricOrdersBadge', badge);
+    setText('metricOmset', money(omset));
+    setText('metricOmsetSub', period ? count + ' pesanan dalam ' + days + ' hari' : count + ' pesanan tercatat');
+    setText('metricOrders', String(count));
+    setText('metricOrdersSub', String(dash.perlu_diproses || 0) + ' perlu diproses');
     setText('metricProcess', String(dash.perlu_diproses || 0));
     setText('metricProcessSub', 'Diterima & dikemas');
     setText('metricLow', String(dash.stok_kritis || 0));
     setText('metricLowSub', (dash.stok_habis || 0) + ' produk habis');
+    renderDashRangeUI();
 
     renderTodayStock();
     renderRecentOrders();
     renderAlertNote();
-    void now;
   }
 
   function renderTodayStock() {
@@ -697,6 +773,28 @@
         '</tr>';
     }).join('') || emptyRow(8, 'Tidak ada produk yang cocok.'));
 
+    setHtml('liveCards', list.map(function (r) {
+      const selisih = r.awal + r.masuk - r.keluar - r.sisa;
+      const sisaCls = r.sisa <= 0 ? 'text-rose-600' : r.sisa <= low ? 'text-amber-600' : 'text-brand-950';
+      return '<div class="card p-3">' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<div class="min-w-0"><p class="font-bold text-brand-950 truncate">' + h(r.nama) + '</p>' +
+          '<p class="text-xs text-slate-500">' + h(r.id) + '</p></div>' +
+          stockBadge(r.sisa, low) +
+        '</div>' +
+        '<div class="grid grid-cols-4 gap-2 mt-3 text-center">' +
+          '<div><p class="text-[.65rem] font-bold uppercase tracking-wide text-slate-500">Awal</p><p class="font-extrabold">' + U.number(r.awal) + '</p></div>' +
+          '<div><p class="text-[.65rem] font-bold uppercase tracking-wide text-slate-500">Masuk</p><p class="font-extrabold text-emerald-700">+' + U.number(r.masuk) + '</p></div>' +
+          '<div><p class="text-[.65rem] font-bold uppercase tracking-wide text-slate-500">Keluar</p><p class="font-extrabold text-rose-700">−' + U.number(r.keluar) + '</p></div>' +
+          '<div><p class="text-[.65rem] font-bold uppercase tracking-wide text-slate-500">Sisa</p><p class="font-extrabold ' + sisaCls + '">' + U.number(r.sisa) + '</p></div>' +
+        '</div>' +
+        '<div class="flex items-center justify-between gap-2 mt-3">' +
+          '<span class="text-xs ' + (selisih ? 'recon-bad' : 'recon-ok') + '">' + (selisih ? 'Selisih ' + U.number(selisih) : 'Rekonsiliasi cocok') + '</span>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-act="mutation-product" data-id="' + h(r.id) + '">' + W.icon('plus', 'w-4 h-4') + ' Stok</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') || '<p class="card p-4 text-sm text-slate-500">Tidak ada produk yang cocok.</p>');
+
     const bad = rows.filter(function (r) { return r.awal + r.masuk - r.keluar - r.sisa !== 0; });
     const badgeRecon = $('liveReconcileBadge');
     if (badgeRecon) {
@@ -724,11 +822,29 @@
     }).join('') || '<p class="text-sm text-slate-500">Belum ada mutasi hari ini.</p>');
   }
   /* ----------------------------- Pesanan -------------------------------- */
+  function isOrderPaid(o) {
+    const status = String((o && o.pembayaran_status) || '').toLowerCase();
+    return status.indexOf('dibayar') !== -1 && status.indexOf('belum') === -1 && status.indexOf('menunggu') === -1;
+  }
+
   function filteredOrders() {
     const f = state.filters;
     const q = R.normalizeText(f.orderSearch);
     return orders().filter(function (o) {
-      if (f.orderStatus !== 'all' && o.status !== f.orderStatus) return false;
+      const when = new Date(o.tanggal);
+      const day = isNaN(when.getTime()) ? '' : U.localDateKey(when);
+      if (f.orderFrom && day && day < f.orderFrom) return false;
+      if (f.orderTo && day && day > f.orderTo) return false;
+      if (f.orderStatus === 'pending') {
+        if (o.status !== 'Diterima' && o.status !== 'Dikemas') return false;
+      } else if (f.orderStatus !== 'all' && o.status !== f.orderStatus) {
+        return false;
+      }
+      if (f.orderPayment === 'paid' && !isOrderPaid(o)) return false;
+      if (f.orderPayment === 'unpaid' && isOrderPaid(o)) return false;
+      if (f.orderPayment === 'cod' && o.metode_bayar !== 'cod') return false;
+      if (f.orderPayment === 'qris' && o.metode_bayar !== 'qris') return false;
+      if (f.orderPayment === 'transfer' && o.metode_bayar !== 'transfer') return false;
       if (!q) return true;
       const hay = R.normalizeText([o.nota_id, o.nama_lengkap, o.telepon, o.alamat].join(' '));
       return hay.indexOf(q) !== -1;
@@ -741,19 +857,71 @@
     return U.STATUSES[idx + 1];
   }
 
+  function selectedOrderList() {
+    return orders().filter(function (o) { return !!state.selectedOrders[o.nota_id]; });
+  }
+
+  function pruneOrderSelection(list) {
+    const allowed = {};
+    (list || []).forEach(function (o) { allowed[o.nota_id] = true; });
+    Object.keys(state.selectedOrders).forEach(function (id) {
+      if (!allowed[id]) delete state.selectedOrders[id];
+    });
+  }
+
+  function syncOrderSelectionUI() {
+    const chosen = selectedOrderList();
+    setText('orderSelectedLabel', chosen.length + ' dipilih');
+    const selectable = filteredOrders().filter(function (o) { return !R.isCancelStatus(o.status); });
+    const selectedVisible = selectable.filter(function (o) { return !!state.selectedOrders[o.nota_id]; });
+    const master = $('orderSelectAll');
+    if (master) {
+      master.checked = selectable.length > 0 && selectedVisible.length === selectable.length;
+      master.indeterminate = selectedVisible.length > 0 && selectedVisible.length < selectable.length;
+    }
+    const apply = $('orderBulkApply');
+    if (apply) apply.disabled = chosen.length === 0;
+    const pick = $('orderPickList');
+    if (pick) pick.disabled = chosen.length === 0 && filteredOrders().length === 0;
+    document.querySelectorAll('#ordersCards [data-order-select]').forEach(function (cb) {
+      const card = cb.closest('.card');
+      if (card) card.classList.toggle('border-brand-300', cb.checked);
+    });
+  }
+
+  function resetOrderFilters() {
+    state.filters.orderSearch = '';
+    state.filters.orderStatus = 'all';
+    state.filters.orderPayment = 'all';
+    state.filters.orderFrom = '';
+    state.filters.orderTo = '';
+    state.selectedOrders = {};
+    if ($('orderSearch')) $('orderSearch').value = '';
+    if ($('orderStatusFilter')) $('orderStatusFilter').value = 'all';
+    if ($('orderPaymentFilter')) $('orderPaymentFilter').value = 'all';
+    if ($('orderDateFrom')) $('orderDateFrom').value = '';
+    if ($('orderDateTo')) $('orderDateTo').value = '';
+  }
+
+  function orderActionButtons(o) {
+    const next = nextStatus(o.status);
+    const cancelled = R.isCancelStatus(o.status);
+    return '<div class="flex flex-wrap justify-end gap-1.5">' +
+      '<button type="button" class="btn btn-outline btn-sm" data-act="order-detail" data-id="' + h(o.nota_id) + '">Detail</button>' +
+      (next ? '<button type="button" class="btn btn-primary btn-sm" data-act="order-next" data-id="' + h(o.nota_id) + '" data-status="' + h(next) + '">' + h(next) + '</button>' : '') +
+      (!cancelled ? '<button type="button" class="btn btn-ghost btn-sm text-rose-600" data-act="order-cancel" data-id="' + h(o.nota_id) + '">Batal</button>' : '') +
+      (!cancelled ? '<button type="button" class="btn btn-ghost btn-sm text-rose-600" data-act="order-return" data-id="' + h(o.nota_id) + '">Kembali</button>' : '') +
+      '</div>';
+  }
+
   function renderOrders() {
     const list = filteredOrders();
-    setText('orderCountLabel', list.length + ' pesanan');
+    pruneOrderSelection(list);
+    setText('orderCountLabel', list.length + (list.length === orders().length ? '' : ' dari ' + orders().length) + ' pesanan');
     setHtml('ordersTableBody', list.map(function (o) {
-      const next = nextStatus(o.status);
-      const cancelled = R.isCancelStatus(o.status);
-      const actions = '<div class="flex flex-wrap justify-end gap-1.5">' +
-        '<button type="button" class="btn btn-outline btn-sm" data-act="order-detail" data-id="' + h(o.nota_id) + '">Detail</button>' +
-        (next ? '<button type="button" class="btn btn-primary btn-sm" data-act="order-next" data-id="' + h(o.nota_id) + '" data-status="' + h(next) + '">' + h(next) + '</button>' : '') +
-        (!cancelled ? '<button type="button" class="btn btn-ghost btn-sm text-rose-600" data-act="order-cancel" data-id="' + h(o.nota_id) + '">Batal</button>' : '') +
-        (!cancelled ? '<button type="button" class="btn btn-ghost btn-sm text-rose-600" data-act="order-return" data-id="' + h(o.nota_id) + '">Kembali</button>' : '') +
-        '</div>';
+      const checked = !!state.selectedOrders[o.nota_id];
       return '<tr>' +
+        '<td><input type="checkbox" class="w-5 h-5" data-order-select data-id="' + h(o.nota_id) + '"' + (checked ? ' checked' : '') + ' aria-label="Pilih nota ' + h(o.nota_id) + '"></td>' +
         '<td><p class="font-extrabold text-brand-950">' + h(o.nota_id) + '</p><p class="text-xs text-slate-500">' + (o.sumber === 'kasir' ? 'Kasir' : 'Online') + '</p></td>' +
         '<td><p class="font-semibold">' + U.formatDate(o.tanggal) + '</p><p class="text-xs text-slate-500">' + U.formatTime(o.tanggal) + '</p></td>' +
         '<td><p class="font-bold text-brand-950">' + h(o.nama_lengkap) + '</p><p class="text-xs text-slate-500">' + h(o.telepon || '-') + '</p></td>' +
@@ -761,9 +929,147 @@
         '<td class="font-extrabold">' + money(o.total_bayar) + '</td>' +
         '<td><p class="text-sm font-semibold">' + h(paymentText(o)) + '</p><p class="text-xs text-slate-500">' + h(o.pembayaran_status || '-') + '</p></td>' +
         '<td>' + statusBadge(o.status) + '</td>' +
-        '<td>' + actions + '</td>' +
+        '<td>' + orderActionButtons(o) + '</td>' +
         '</tr>';
-    }).join('') || emptyRow(8, 'Tidak ada pesanan yang cocok.'));
+    }).join('') || emptyRow(9, 'Tidak ada pesanan yang cocok.'));
+
+    setHtml('ordersCards', list.map(function (o) {
+      const checked = !!state.selectedOrders[o.nota_id];
+      return '<div class="card p-3 ' + (checked ? 'border-brand-300' : '') + '">' +
+        '<div class="flex items-start gap-3">' +
+          '<input type="checkbox" class="w-5 h-5 mt-0.5" data-order-select data-id="' + h(o.nota_id) + '"' + (checked ? ' checked' : '') + ' aria-label="Pilih nota ' + h(o.nota_id) + '">' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex flex-wrap items-center gap-2"><p class="font-extrabold text-brand-950">' + h(o.nota_id) + '</p>' + statusBadge(o.status) +
+              '<span class="badge badge-slate">' + (o.sumber === 'kasir' ? 'Kasir' : 'Online') + '</span></div>' +
+            '<p class="mt-1 font-bold text-brand-950">' + h(o.nama_lengkap) + '</p>' +
+            '<p class="text-xs text-slate-500">' + h(o.telepon || '-') + ' • ' + U.formatDate(o.tanggal) + ' ' + U.formatTime(o.tanggal) + '</p>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 mt-2">' +
+              '<p class="font-extrabold">' + money(o.total_bayar) + '</p>' +
+              '<p class="text-xs text-slate-500">' + U.number(o.item_count || 0) + ' item • ' + h(paymentText(o)) + '</p>' +
+            '</div>' +
+            '<p class="text-xs text-slate-500 mt-1">' + h(o.pembayaran_status || '-') + '</p>' +
+            '<div class="mt-2">' + orderActionButtons(o) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join(''));
+
+    syncOrderSelectionUI();
+  }
+
+  function selectAllVisibleOrders() {
+    filteredOrders().forEach(function (o) {
+      if (!R.isCancelStatus(o.status)) state.selectedOrders[o.nota_id] = true;
+    });
+    renderOrders();
+  }
+
+  function clearOrderSelection() {
+    state.selectedOrders = {};
+    renderOrders();
+  }
+
+  async function applyBulkOrderStatus(btn) {
+    const target = ($('orderBulkStatus') && $('orderBulkStatus').value) || 'Dikemas';
+    const chosen = selectedOrderList();
+    if (!chosen.length) { U.errorToast('Centang pesanan terlebih dahulu.'); return; }
+    const eligible = chosen.filter(function (o) {
+      if (R.isCancelStatus(o.status)) return false;
+      return nextStatus(o.status) === target;
+    });
+    if (!eligible.length) { U.errorToast('Tidak ada pesanan yang status berikutnya adalah ' + target + '.'); return; }
+    const pointsNote = target === 'Tiba di Lokasi' ? ' Poin pelanggan akan diberikan setelah status tersimpan.' : '';
+    const ok = await U.confirm({
+      title: 'Ubah ' + eligible.length + ' pesanan?',
+      message: eligible.map(function (o) { return o.nota_id; }).slice(0, 6).join(', ') +
+        (eligible.length > 6 ? ' dan lainnya' : '') + ' akan ditandai "' + target + '".' + pointsNote,
+      confirmText: 'Ya, terapkan',
+      icon: target === 'Tiba di Lokasi' ? 'check-circle' : 'clipboard'
+    });
+    if (!ok) return;
+    setLoading(btn, true, 'Memproses...');
+    let done = 0;
+    let firstError = '';
+    for (let i = 0; i < eligible.length; i++) {
+      try {
+        await API.updateOrderStatus(eligible[i].nota_id, target);
+        done++;
+      } catch (err) {
+        if (!firstError) firstError = (err && err.message) || 'Gagal';
+      }
+    }
+    const failed = eligible.length - done;
+    U.toast(done + ' pesanan diperbarui.' + (failed ? ' ' + failed + ' gagal: ' + firstError : ''),
+      failed ? 'warning' : 'success', 'Aksi massal');
+    state.selectedOrders = {};
+    try {
+      await loadData();
+      await loadLive(true);
+    } finally {
+      setLoading(btn, false);
+      syncOrderSelectionUI();
+    }
+  }
+
+  function printPickList() {
+    const selected = selectedOrderList();
+    const source = selected.length ? selected : filteredOrders();
+    const list = source.filter(function (o) { return !R.isCancelStatus(o.status); });
+    if (!list.length) { U.errorToast('Tidak ada pesanan aktif untuk dicetak.'); return; }
+    const win = window.open('', '_blank');
+    if (!win) { U.errorToast('Popup diblokir. Izinkan popup untuk mencetak pick-list.'); return; }
+    const blocks = list.map(function (o) {
+      const items = (o.items || []).map(function (it) {
+        return '<tr><td class="chk"><span class="box"></span></td><td>' + h(it.nama_produk) + '</td><td class="num">' + U.number(it.jumlah) + '</td></tr>';
+      }).join('');
+      return '<section class="order">' +
+        '<h2>' + h(o.nota_id) + ' <span class="badge">' + h(o.status) + '</span></h2>' +
+        '<p><strong>' + h(o.nama_lengkap) + '</strong> &bull; ' + h(o.telepon || '-') + '</p>' +
+        '<p>' + h(U.deliveryLabel(o.metode_kirim)) + ' &bull; ' + h(o.alamat || 'Ambil di toko') + '</p>' +
+        (o.catatan ? '<p class="note">Catatan: ' + h(o.catatan) + '</p>' : '') +
+        '<table><thead><tr><th class="chk"></th><th>Barang</th><th class="num">Jumlah</th></tr></thead><tbody>' +
+        (items || '<tr><td colspan="3">Tidak ada rincian barang.</td></tr>') + '</tbody></table>' +
+        '</section>';
+    }).join('');
+    const html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Pick-list</title>' +
+      '<style>' +
+      '@page{margin:12mm}' +
+      'body{font-family:ui-sans-serif,system-ui,sans-serif;color:#15241f;margin:0}' +
+      'h1{font-size:20px;margin:0 0 4px} .meta{font-size:12px;color:#556;margin:0 0 10px}' +
+      '.order{border:1px solid #ccd3cf;border-radius:10px;padding:12px;margin:12px 0;page-break-inside:avoid}' +
+      '.order h2{font-size:15px;margin:0 0 4px;display:flex;gap:8px;align-items:center}' +
+      '.badge{font-size:10px;font-weight:700;background:#e8f5ee;color:#0b5940;padding:2px 7px;border-radius:999px}' +
+      'p{margin:3px 0;font-size:12px}' +
+      'table{width:100%;border-collapse:collapse;margin-top:8px}' +
+      'th,td{border-bottom:1px solid #e5e7eb;padding:6px 4px;font-size:12px;text-align:left}' +
+      'th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#556}' +
+      '.num{text-align:right;width:70px} .chk{width:24px}' +
+      '.box{display:inline-block;width:13px;height:13px;border:1px solid #333;border-radius:3px}' +
+      '.note{background:#fff7e6;padding:6px;border-radius:6px}' +
+      '</style></head><body>' +
+      '<h1>Pick-list ' + h(C.STORE.nama) + '</h1>' +
+      '<p class="meta">Dicetak ' + h(U.formatDateTime(new Date())) + ' &bull; ' + list.length + ' pesanan</p>' +
+      blocks + '</body></html>';
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(function () { try { win.print(); } catch (e) { /* biarkan pemilik mencetak manual */ } }, 400);
+  }
+
+  function handleDash(action) {
+    if (action === 'low-stock') {
+      state.filters.liveStatus = 'low';
+      if ($('liveStatusFilter')) $('liveStatusFilter').value = 'low';
+      switchView('stok-live');
+      return;
+    }
+    resetOrderFilters();
+    if (action === 'pending') {
+      state.filters.orderStatus = 'pending';
+      if ($('orderStatusFilter')) $('orderStatusFilter').value = 'pending';
+    }
+    switchView('pesanan');
+    renderOrders();
   }
 
   function openOrderDetail(nota) {
@@ -2250,6 +2556,8 @@
 
     const openSb = $('openSidebar');
     if (openSb) openSb.addEventListener('click', openSidebar);
+    const mobileMore = $('mobileMoreBtn');
+    if (mobileMore) mobileMore.addEventListener('click', openSidebar);
     const closeSb = $('closeSidebar');
     if (closeSb) closeSb.addEventListener('click', closeSidebar);
     const backdrop = $('sidebarBackdrop');
@@ -2314,13 +2622,26 @@
     const clearOrders = $('clearOrderFilter');
     if (clearOrders) {
       clearOrders.addEventListener('click', function () {
-        state.filters.orderSearch = '';
-        state.filters.orderStatus = 'all';
-        if ($('orderSearch')) $('orderSearch').value = '';
-        if ($('orderStatusFilter')) $('orderStatusFilter').value = 'all';
+        resetOrderFilters();
         renderOrders();
       });
     }
+
+    const orderSelectAll = $('orderSelectAll');
+    if (orderSelectAll) {
+      orderSelectAll.addEventListener('change', function () {
+        if (orderSelectAll.checked) selectAllVisibleOrders();
+        else clearOrderSelection();
+      });
+    }
+    const bulkAll = $('orderBulkAll');
+    if (bulkAll) bulkAll.addEventListener('click', selectAllVisibleOrders);
+    const bulkClear = $('orderBulkClear');
+    if (bulkClear) bulkClear.addEventListener('click', clearOrderSelection);
+    const bulkApply = $('orderBulkApply');
+    if (bulkApply) bulkApply.addEventListener('click', function () { applyBulkOrderStatus(bulkApply); });
+    const pickList = $('orderPickList');
+    if (pickList) pickList.addEventListener('click', printPickList);
 
     const clearInv = $('clearInventoryFilter');
     if (clearInv) {
@@ -2419,6 +2740,21 @@
         switchView(nav.getAttribute('data-view'));
         return;
       }
+      const rangeBtn = e.target.closest('[data-dash-range]');
+      if (rangeBtn) {
+        e.preventDefault();
+        if (!state.data) return;
+        state.dashRange = rangeBtn.getAttribute('data-dash-range');
+        renderToday();
+        return;
+      }
+      const dashBtn = e.target.closest('[data-dash]');
+      if (dashBtn) {
+        e.preventDefault();
+        if (!state.data) return;
+        handleDash(dashBtn.getAttribute('data-dash'));
+        return;
+      }
       const tab = e.target.closest('[data-voucher-tab]');
       if (tab) {
         state.voucherTab = tab.getAttribute('data-voucher-tab');
@@ -2483,8 +2819,18 @@
       }
     });
     document.addEventListener('change', function (e) {
+      if (e.target && e.target.matches && e.target.matches('[data-order-select]')) {
+        const id = e.target.getAttribute('data-id');
+        if (e.target.checked) state.selectedOrders[id] = true;
+        else delete state.selectedOrders[id];
+        syncOrderSelectionUI();
+        return;
+      }
       const id = e.target.id;
       if (id === 'orderStatusFilter') { state.filters.orderStatus = e.target.value; renderOrders(); }
+      if (id === 'orderPaymentFilter') { state.filters.orderPayment = e.target.value; renderOrders(); }
+      if (id === 'orderDateFrom') { state.filters.orderFrom = e.target.value; renderOrders(); }
+      if (id === 'orderDateTo') { state.filters.orderTo = e.target.value; renderOrders(); }
       if (id === 'liveStatusFilter') { state.filters.liveStatus = e.target.value; renderLive(); }
       if (id === 'inventoryStatusFilter') { state.filters.inventoryStatus = e.target.value; renderInventory(); }
       if (id === 'logTypeFilter') { state.filters.logType = e.target.value; renderStoklog(); }
