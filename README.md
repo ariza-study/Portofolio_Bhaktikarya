@@ -12,8 +12,11 @@ Aplikasi web e-commerce & manajemen operasional untuk **Warung Grosir Bhakti Kar
    - Akses berbasis PIN (`ADMIN_PIN` di `js/config.js`, default demo `1234`) dan kunci API (`ADMIN_KEY`).
    - Dashboard ringkasan harian dengan rentang 7/30 hari, kasir/POS penjualan langsung, manajemen pesanan (filter tanggal & pembayaran, aksi massal, pick-list cetak), inventori & stok live, katalog produk, promo produk, voucher & kode promo, bon pelanggan, data pelanggan, alert stok, log mutasi & rekonsiliasi stok, serta pengaturan toko & cadangan data.
    - Tampilan kartu untuk pesanan dan stok di HP, bar navigasi bawah, dan tabel lain berubah menjadi kartu berlabel di layar sempit.
-   - *(Catatan: tautan `daftar-harga.html` di panel admin merujuk ke halaman cetak harga yang script pendukungnya berada di `js/daftar-harga.js`, namun file HTML-nya belum disertakan dalam paket aset saat ini).*
-3. **Backend Google Apps Script (`apps-script/Code.gs`)**
+   - Tautan `kasir.html` pada sidebar dan katalog admin membuka aplikasi Kasir POS &amp; Daftar Harga Cetak.
+3. **Aplikasi Kasir / POS & Daftar Harga (`kasir.html`)**
+   - Antarmuka Point of Sale (POS) split-screen modern (`css/kasir.css`, `js/kasir.js`) yang menggantikan `daftar-harga.html`.
+   - Pencarian cepat produk (shortcut `/` atau `F2`), filter kategori dinamis & promo, mode Grid Kartu POS vs Tabel Daftar Harga, tipe harga Normal/Reseller, validasi kode promo, kalkulator pembayaran (Tunai + hitung kembalian, QRIS, Transfer Bank, Kasbon/Bon), cetak struk thermal 58mm/80mm, cetak daftar harga A4, kirim struk ke WhatsApp, serta mode offline berbasis `MockDB` (`localStorage`).
+4. **Backend Google Apps Script (`apps-script/Code.gs`)**
    - Web App API untuk Google Spreadsheet yang menangani validasi transaksi, perhitungan ulang harga/ongkir/diskon/poin di sisi server, stok live, bon, dan backup spreadsheet.
    - Mode **Live** aktif saat `API_URL` pada `js/config.js` terisi URL Web App `/exec`.
    - Mode **Demo** (berbasis `localStorage` browser) dapat dijalankan kapan saja dengan mengakses `?demo=1` pada URL atau mengosongkan `API_URL`.
@@ -26,6 +29,7 @@ Portofolio_Bhaktikarya/
 │   └── Code.gs              # Backend API Google Apps Script & Google Sheets
 ├── css/
 │   ├── app.css              # Stylesheet utama aplikasi (tema, komponen, font scaling)
+│   ├── kasir.css            # Stylesheet POS Kasir split-screen & print thermal 58mm/80mm / A4
 │   └── style.css            # Stylesheet tambahan
 ├── docs/
 │   ├── ACTION-PLAN.md       # Rencana kerja pengembangan dan struktur proyek
@@ -44,9 +48,10 @@ Portofolio_Bhaktikarya/
 │   ├── app-views.js         # Rendering katalog, promo, pesanan, poin, dan akun
 │   ├── app.js               # Utilitas/fallback handler tambahan
 │   ├── config.js            # Konfigurasi API_URL, ADMIN_PIN, ADMIN_KEY, dan info toko
-│   ├── daftar-harga.js      # Script halaman daftar harga cetak
+│   ├── daftar-harga.js      # Script legacy daftar harga cetak
 │   ├── demo-data.js         # Data contoh tambahan
 │   ├── icons.js             # Set ikon SVG inline tanpa dependency eksternal
+│   ├── kasir.js             # Logika utama POS Kasir (keranjang, pembayaran, struk, offline fallback)
 │   ├── mock-admin.js        # Simulasi endpoint admin untuk mode demo
 │   ├── mock-checkout.js     # Simulasi kalkulasi checkout & promo untuk mode demo
 │   ├── mock-db.js           # Penyimpanan localStorage untuk mode demo
@@ -60,6 +65,7 @@ Portofolio_Bhaktikarya/
 ├── .gitignore               # Daftar file/folder yang diabaikan Git
 ├── admin.html               # Halaman Konsol Pemilik
 ├── index.html               # Halaman utama pembeli (Storefront)
+├── kasir.html               # Aplikasi Kasir (POS) & Daftar Harga Cetak
 └── README.md                # Dokumentasi proyek
 ```
 

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0284c7">
+  <meta name="description" content="Aplikasi Kasir (POS) & Daftar Harga Warung Grosir Bhakti Karya Cilangkap, Tapos, Depok.">
+  <title>Kasir POS &amp; Daftar Harga — Warung Grosir Bhakti Karya</title>
+
+  <link rel="icon" href="img/Logo Bhaktikarya.jpeg" type="image/jpeg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="js/theme-init.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind-config.js"></script>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/kasir.css">
+</head>
+<body class="kasir-body min-h-screen text-slate-900 antialiased" data-print-mode="receipt">
+  <a href="#kasirMain" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-xl focus:bg-white focus:px-5 focus:py-3 focus:font-bold focus:text-sky-700 focus:shadow-lg">Lewati ke isi kasir</a>
+
+  <!-- ============================== HEADER POS ============================== -->
+  <header class="no-print sticky top-0 z-40 border-b border-sky-100 bg-white/95 shadow-sm backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
+      <div class="flex min-w-0 items-center gap-3">
+        <a href="index.html" class="flex min-w-0 items-center gap-3 rounded-xl transition hover:opacity-90" aria-label="Buka halaman toko">
+          <img
+            src="img/Logo Bhaktikarya.jpeg"
+            onerror="this.onerror=null;this.src='img/placeholder.svg';"
+            alt="Logo Warung Grosir Bhakti Karya"
+            width="44"
+            height="44"
+            class="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white object-cover shadow-sm"
+          >
+          <span class="min-w-0">
+            <span class="block truncate font-display text-lg font-extrabold leading-tight text-slate-900">Kasir Bhakti Karya</span>
+            <span class="block truncate text-xs font-semibold text-slate-500" id="headerStoreSub">POS &amp; Daftar Harga · Tapos, Depok</span>
+          </span>
+        </a>
+
+        <div id="connStatusPill" class="kasir-conn-pill conn-loading" role="status" aria-live="polite">
+          <span class="kasir-conn-dot" aria-hidden="true"></span>
+          <span id="connStatusText">Menghubungkan...</span>
+        </div>
+
+        <button type="button" id="syncQueueBtn" class="hidden inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100" title="Sinkronkan transaksi offline ke server">
+          <span data-icon="refresh" data-icon-class="w-3.5 h-3.5"></span>
+          <span id="syncQueueCount">0 antrean</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="font-scale-control hidden items-center rounded-xl border border-slate-200 bg-slate-50 p-1 sm:inline-flex" aria-label="Ukuran huruf">
+          <button type="button" data-font="100" title="Huruf biasa" class="rounded-lg px-2.5 py-1 text-sm font-bold text-slate-700">A</button>
+          <button type="button" data-font="125" title="Huruf agak besar" class="rounded-lg px-2.5 py-1 text-base font-bold text-slate-700">A</button>
+          <button type="button" data-font="150" title="Huruf paling besar" class="rounded-lg px-2.5 py-1 text-lg font-bold text-slate-700">A</button>
+        </div>
+
+        <button type="button" id="refreshCatalogBtn" class="kasir-hdr-btn" title="Segarkan stok &amp; harga terbaru (F5)">
+          <span data-icon="refresh" data-icon-class="w-4 h-4 text-sky-600"></span>
+          <span class="hidden md:inline">Segarkan</span>
+        </button>
+
+        <button type="button" id="printCatalogBtn" class="kasir-hdr-btn" title="Cetak Daftar Harga A4">
+          <span data-icon="printer" data-icon-class="w-4 h-4 text-emerald-600"></span>
+          <span class="hidden sm:inline">Cetak Daftar Harga</span>
+        </button>
+
+        <a href="admin.html" class="kasir-hdr-btn">
+          <span data-icon="shield" data-icon-class="w-4 h-4 text-slate-600"></span>
+          <span class="hidden lg:inline">Admin</span>
+        </a>
+
+        <a href="index.html" class="kasir-hdr-btn kasir-hdr-btn-sky">
+          <span data-icon="external" data-icon-class="w-4 h-4"></span>
+          <span>Toko</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================== MOBILE TAB BAR ============================== -->
+  <div class="no-print sticky top-[65px] z-30 border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
+    <div class="mx-auto grid max-w-xl grid-cols-2 gap-2">
+      <button type="button" id="mobileTabCatalog" class="kasir-mobile-tab active" data-mobile-tab="catalog">
+        <span data-icon="grid" data-icon-class="w-4 h-4"></span>
+        <span>Katalog Produk</span>
+      </button>
+      <button type="button" id="mobileTabCart" class="kasir-mobile-tab" data-mobile-tab="cart">
+        <span data-icon="cart" data-icon-class="w-4 h-4"></span>
+        <span>Keranjang</span>
+        <span id="mobileCartBadge" class="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-extrabold text-white">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================== WORKSPACE SPLIT SCREEN ============================== -->
+  <main id="kasirMain" class="no-print mx-auto max-w-[1600px] px-3 py-4 pb-24 sm:px-5 lg:pb-6">
+    <div class="kasir-split">
+      <!-- ==================== PANEL KIRI (~65%): KATALOG & CARI CEPAT ==================== -->
+      <section id="kasirCatalogPanel" class="kasir-panel-left space-y-4" aria-label="Katalog produk kasir">
+        <div class="kasir-card p-4">
+          <div class="flex flex-col gap-3 md:flex-row md:items-center">
+            <div class="relative flex-1">
+              <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search" data-icon-class="w-5 h-5"></span>
+              <input
+                id="posSearchInput"
+                type="search"
+                class="kasir-search-input"
+                placeholder="Cari barang berdasarkan nama, alias, atau kode ID... (Tekan / atau F2)"
+                autocomplete="off"
+                aria-label="Cari produk kasir"
+              >
+              <button type="button" id="posSearchClear" class="kasir-search-clear hidden" aria-label="Hapus pencarian">
+                <span data-icon="x" data-icon-class="w-4 h-4"></span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 md:justify-end">
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Mode tampilan produk">
+                <button type="button" id="viewModeGridBtn" class="kasir-mode-btn active" data-view-mode="grid">
+                  <span data-icon="grid" data-icon-class="w-4 h-4"></span>
+                  <span>Grid POS</span>
+                </button>
+                <button type="button" id="viewModeTableBtn" class="kasir-mode-btn" data-view-mode="table">
+                  <span data-icon="list" data-icon-class="w-4 h-4"></span>
+                  <span>Tabel Harga</span>
+                </button>
+              </div>
+              <span id="posProductCount" class="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-800">0 SKU</span>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">
+            <p id="posShippingBanner" class="truncate">Gratis ongkir minimal Rp 100.000 radius 2 km · Pembulatan kasir otomatis</p>
+            <p id="posStockUpdated" class="shrink-0 font-semibold text-slate-600">Memuat data stok...</p>
+          </div>
+
+          <!-- Filter Kategori Horizontal -->
+          <div id="posCategoryPills" class="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter kategori"></div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="posLoadingState" class="kasir-card px-6 py-16 text-center">
+          <span class="spinner mx-auto"></span>
+          <p class="mt-3 text-base font-bold text-slate-700">Memuat katalog produk &amp; stok terbaru...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="posEmptyState" class="kasir-card hidden px-6 py-14 text-center">
+          <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-sky-50 text-sky-600">
+            <span data-icon="search" data-icon-class="w-7 h-7"></span>
+          </div>
+          <h2 class="mt-3 text-lg font-extrabold text-slate-900">Barang tidak ditemukan</h2>
+          <p class="mt-1 text-sm text-slate-500">Coba kata kunci lain, kode ID produk, atau pilih kategori "Semua".</p>
+          <button type="button" id="posResetFilterBtn" class="btn btn-outline mt-4">Tampilkan Semua Produk</button>
+        </div>
+
+        <!-- Mode Grid POS -->
+        <div id="posProductGrid" class="kasir-product-grid hidden"></div>
+
+        <!-- Mode Tabel Daftar Harga -->
+        <div id="posProductTableWrap" class="kasir-card hidden overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="kasir-table">
+              <thead>
+                <tr>
+                  <th>Kode / Produk</th>
+                  <th>Kategori</th>
+                  <th>Satuan</th>
+                  <th>Stok</th>
+                  <th class="text-right">Harga Aktif</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="posProductTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PANEL KANAN (~35%, STICKY): KERANJANG & PEMBAYARAN ==================== -->
+      <aside id="kasirCartPanel" class="kasir-panel-right hidden lg:block" aria-label="Keranjang dan pembayaran kasir">
+        <div class="kasir-cart-sticky kasir-card flex flex-col overflow-hidden">
+          <!-- Header Keranjang -->
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-gradient-to-r from-sky-50/80 to-emerald-50/60 px-4 py-3.5">
+            <div>
+              <h1 class="font-display text-lg font-extrabold text-slate-900">Transaksi Kasir</h1>
+              <p id="cartItemSummary" class="text-xs font-semibold text-slate-500">Belum ada barang dipilih</p>
+            </div>
+            <button type="button" id="resetOrderBtn" class="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-extrabold text-rose-600 transition hover:bg-rose-50" title="Kosongkan keranjang (Esc)">
+              <span data-icon="rotate" data-icon-class="w-3.5 h-3.5"></span>
+              <span>Transaksi Baru</span>
+            </button>
+          </div>
+
+          <!-- Pelanggan & Tipe Harga -->
+          <div class="space-y-3 border-b border-slate-100 px-4 py-3.5">
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-xs font-bold text-slate-600" for="posCustomerSelect">Pilih Pelanggan</label>
+                <select id="posCustomerSelect" class="kasir-input text-sm font-semibold">
+                  <option value="">Pelanggan Umum (Walk-in)</option>
+                </select>
+              </div>
+              <div>
+                <span class="mb-1 block text-xs font-bold text-slate-600">Tipe Harga</span>
+                <div class="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Tipe harga">
+                  <button type="button" id="priceTierNormalBtn" class="kasir-tier-btn active" data-tier="normal">Normal</button>
+                  <button type="button" id="priceTierResellerBtn" class="kasir-tier-btn" data-tier="warung">Reseller</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-xs font-bold text-slate-600" for="posCustomerName">Nama Pembeli</label>
+                <input id="posCustomerName" type="text" class="kasir-input text-sm font-semibold" placeholder="Pelanggan Umum" autocomplete="off">
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-bold text-slate-600" for="posCustomerPhone">No. WhatsApp (opsional)</label>
+                <input id="posCustomerPhone" type="tel" inputmode="tel" class="kasir-input text-sm font-semibold" placeholder="0812xxxxxxx" autocomplete="off">
+              </div>
+            </div>
+          </div>
+
+          <!-- Daftar Item Keranjang -->
+          <div class="kasir-cart-items-scroll flex-1 px-4 py-3">
+            <div id="posCartEmpty" class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
+              <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-sky-100 text-sky-600">
+                <span data-icon="cart" data-icon-class="w-5 h-5"></span>
+              </div>
+              <p class="mt-2.5 text-sm font-bold text-slate-700">Keranjang masih kosong</p>
+              <p class="mt-0.5 text-xs text-slate-500">Klik produk di panel kiri untuk menambahkan ke transaksi.</p>
+            </div>
+            <div id="posCartList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Kode Promo & Ringkasan Tagihan -->
+          <div class="space-y-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3.5">
+            <div>
+              <label class="mb-1 block text-xs font-bold text-slate-600" for="posPromoCode">Kode Promo (opsional)</label>
+              <div class="flex gap-2">
+                <input id="posPromoCode" type="text" class="kasir-input flex-1 text-sm font-bold uppercase" placeholder="Contoh: HEMAT10" autocomplete="off">
+                <button type="button" id="posApplyPromoBtn" class="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-extrabold text-sky-700 transition hover:bg-sky-100">Terapkan</button>
+                <button type="button" id="posClearPromoBtn" class="hidden rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-500 hover:text-rose-600" aria-label="Hapus kode promo">
+                  <span data-icon="x" data-icon-class="w-4 h-4"></span>
+                </button>
+              </div>
+              <p id="posPromoFeedback" class="mt-1 hidden text-xs font-semibold"></p>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between text-sm">
+                <span class="font-medium text-slate-500">Subtotal</span>
+                <span id="sumSubtotal" class="font-bold text-slate-800">Rp 0</span>
+              </div>
+              <div id="sumDiscountRow" class="hidden flex items-center justify-between text-sm">
+                <span class="font-medium text-slate-500">Total Diskon</span>
+                <span id="sumDiscount" class="font-bold text-emerald-600">- Rp 0</span>
+              </div>
+              <div class="flex items-baseline justify-between border-t border-slate-100 pt-2">
+                <span class="text-sm font-extrabold uppercase tracking-wide text-slate-700">Grand Total</span>
+                <span id="sumGrandTotal" class="font-display text-2xl font-extrabold text-slate-900">Rp 0</span>
+              </div>
+            </div>
+
+            <!-- Kalkulator Pembayaran -->
+            <div class="space-y-2.5">
+              <span class="block text-xs font-bold text-slate-600">Metode Pembayaran</span>
+              <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Metode pembayaran">
+                <button type="button" class="kasir-pay-btn active" data-pay-method="cash">
+                  <span data-icon="banknote" data-icon-class="w-4 h-4"></span>
+                  <span>Tunai</span>
+                </button>
+                <button type="button" class="kasir-pay-btn" data-pay-method="qris">
+                  <span data-icon="qr-code" data-icon-class="w-4 h-4"></span>
+                  <span>QRIS</span>
+                </button>
+                <button type="button" class="kasir-pay-btn" data-pay-method="transfer">
+                  <span data-icon="credit-card" data-icon-class="w-4 h-4"></span>
+                  <span>Transfer</span>
+                </button>
+                <button type="button" class="kasir-pay-btn" data-pay-method="bon">
+                  <span data-icon="wallet" data-icon-class="w-4 h-4"></span>
+                  <span>Kasbon</span>
+                </button>
+              </div>
+
+              <!-- Panel Tunai -->
+              <div id="payPanelCash" class="rounded-2xl border border-emerald-200 bg-white p-3 space-y-2.5">
+                <div>
+                  <label class="mb-1 block text-xs font-bold text-slate-600" for="posCashReceived">Uang Diterima (Rp)</label>
+                  <input id="posCashReceived" type="number" min="0" step="500" inputmode="numeric" class="kasir-input text-base font-extrabold text-slate-900" placeholder="0">
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" class="kasir-quick-cash" data-cash-exact>Uang Pas</button>
+                  <button type="button" class="kasir-quick-cash" data-cash-val="20000">20rb</button>
+                  <button type="button" class="kasir-quick-cash" data-cash-val="50000">50rb</button>
+                  <button type="button" class="kasir-quick-cash" data-cash-val="100000">100rb</button>
+                </div>
+                <div id="posChangeBox" class="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-sm">
+                  <span class="font-bold text-emerald-900" id="posChangeLabel">Kembalian</span>
+                  <span class="text-base font-extrabold text-emerald-700" id="posChangeValue">Rp 0</span>
+                </div>
+              </div>
+
+              <!-- Panel Transfer -->
+              <div id="payPanelTransfer" class="hidden rounded-2xl border border-sky-200 bg-white p-3 space-y-2">
+                <label class="block text-xs font-bold text-slate-600" for="posBankSelect">Bank Tujuan Transfer</label>
+                <select id="posBankSelect" class="kasir-input text-sm font-bold">
+                  <option value="BCA">BCA</option>
+                  <option value="MANDIRI">Mandiri</option>
+                  <option value="BRI">BRI</option>
+                </select>
+                <p id="posBankDetail" class="text-xs font-medium text-slate-500">Pastikan bukti transfer sudah diterima kasir.</p>
+              </div>
+
+              <!-- Panel QRIS -->
+              <div id="payPanelQris" class="hidden rounded-2xl border border-sky-200 bg-white p-3">
+                <p class="text-xs font-bold text-sky-900">Pembayaran QRIS Toko</p>
+                <p class="mt-0.5 text-xs text-slate-600">Tunjukkan QRIS statis/dinamis toko kepada pembeli dan pastikan notifikasi dana masuk.</p>
+              </div>
+
+              <!-- Panel Kasbon / Bon -->
+              <div id="payPanelBon" class="hidden rounded-2xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+                <p class="text-xs font-extrabold text-amber-900">Pencatatan Kasbon / Bon Pelanggan</p>
+                <p class="text-xs text-amber-800">Pilih pelanggan terdaftar atau isi Nama + No. WhatsApp agar tercatat ke sheet <span class="font-mono font-bold">bon</span>.</p>
+                <div>
+                  <label class="mb-1 block text-xs font-bold text-amber-900" for="posBonDueDate">Jatuh Tempo (opsional)</label>
+                  <input id="posBonDueDate" type="date" class="kasir-input text-sm font-semibold">
+                </div>
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-bold text-slate-600" for="posOrderNote">Catatan Transaksi (opsional)</label>
+                <input id="posOrderNote" type="text" maxlength="200" class="kasir-input text-sm" placeholder="Contoh: titip plastik terpisah">
+              </div>
+            </div>
+
+            <!-- Tombol Aksi Utama -->
+            <div class="space-y-2 pt-1">
+              <button type="button" id="posSubmitBtn" class="kasir-submit-btn" disabled>
+                <span data-icon="check-circle" data-icon-class="w-5 h-5"></span>
+                <span id="posSubmitLabel">Proses &amp; Simpan Transaksi (F9)</span>
+              </button>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="posPrintReceiptBtn" class="kasir-sec-btn" disabled>
+                  <span data-icon="printer" data-icon-class="w-4 h-4 text-sky-600"></span>
+                  <span>Cetak Struk</span>
+                </button>
+                <button type="button" id="posShareWaBtn" class="kasir-sec-btn" disabled>
+                  <span data-icon="whatsapp" data-icon-class="w-4 h-4 text-emerald-600"></span>
+                  <span>Kirim ke WA</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ============================== MOBILE BOTTOM SUMMARY BAR ============================== -->
+  <div id="mobileBottomBar" class="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur lg:hidden">
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-slate-500" id="mobileBarCount">0 item</p>
+        <p class="truncate font-display text-lg font-extrabold text-slate-900" id="mobileBarTotal">Rp 0</p>
+      </div>
+      <button type="button" id="mobileGoCartBtn" class="inline-flex min-h-[2.85rem] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700">
+        <span data-icon="cart" data-icon-class="w-4 h-4"></span>
+        <span>Bayar / Keranjang</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================== MODAL STRUK TRANSAKSI ============================== -->
+  <div id="receiptModal" data-modal class="modal-overlay hidden no-print" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+    <div class="modal-backdrop" data-close-modal="receiptModal"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-3 pointer-events-none">
+      <div class="modal-panel pointer-events-auto flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <div>
+            <h2 id="receiptModalTitle" class="font-display text-lg font-extrabold text-slate-900">Struk Transaksi</h2>
+            <p id="receiptModalSub" class="text-xs font-semibold text-emerald-700">Transaksi siap dicetak</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-icon" data-close-modal="receiptModal" aria-label="Tutup">
+            <span data-icon="x" data-icon-class="w-5 h-5"></span>
+          </button>
+        </div>
+
+        <div class="modal-scroll flex-1 bg-slate-100 p-4">
+          <div class="mb-3 flex items-center justify-center gap-2">
+            <button type="button" class="kasir-paper-btn active" data-paper-width="58">Thermal 58mm</button>
+            <button type="button" class="kasir-paper-btn" data-paper-width="80">Thermal 80mm</button>
+          </div>
+          <div id="receiptPreviewMount" class="mx-auto rounded-xl bg-white p-4 shadow-sm"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 border-t border-slate-100 bg-white p-3">
+          <button type="button" id="modalPrintReceiptBtn" class="inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-sky-700">
+            <span data-icon="printer" data-icon-class="w-4 h-4"></span>
+            <span>Print</span>
+          </button>
+          <button type="button" id="modalShareWaBtn" class="inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-700">
+            <span data-icon="whatsapp" data-icon-class="w-4 h-4"></span>
+            <span>WhatsApp</span>
+          </button>
+          <button type="button" id="modalNewTxBtn" class="inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50">
+            <span data-icon="plus" data-icon-class="w-4 h-4"></span>
+            <span>Baru</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== AREA KHUSUS CETAK (THERMAL & A4) ============================== -->
+  <section id="receiptPrintArea" class="print-section-receipt" aria-hidden="true"></section>
+
+  <section id="catalogPrintArea" class="print-section-catalog" aria-hidden="true">
+    <div class="mb-4 border-b-2 border-slate-800 pb-3">
+      <div class="flex items-center gap-3">
+        <img
+          src="img/Logo Bhaktikarya.jpeg"
+          onerror="this.onerror=null;this.src='img/placeholder.svg';"
+          alt="Logo Warung Grosir Bhakti Karya"
+          width="44"
+          height="44"
+          class="h-11 w-11 shrink-0 rounded-lg object-cover"
+        >
+        <div>
+          <h1 class="font-display text-2xl font-extrabold text-slate-900">Warung Grosir Bhakti Karya</h1>
+          <p class="text-sm font-medium text-slate-700" id="catalogPrintAddress">Cilangkap, Kec. Tapos, Kota Depok</p>
+        </div>
+      </div>
+      <div class="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-600">
+        <span id="catalogPrintShipping">Daftar Harga Resmi Toko</span>
+        <span id="catalogPrintDate"></span>
+      </div>
+    </div>
+    <table class="price-list-table">
+      <thead>
+        <tr>
+          <th>Nama Barang</th>
+          <th>Satuan</th>
+          <th class="text-right">Harga</th>
+        </tr>
+      </thead>
+      <tbody id="catalogPrintBody"></tbody>
+    </table>
+  </section>
+
+  <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Skrip inti bawaan proyek & logika Kasir POS -->
+  <script src="js/config.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/mock-seed.js"></script>
+  <script src="js/mock-db.js"></script>
+  <script src="js/mock-checkout.js"></script>
+  <script src="js/mock-orders.js"></script>
+  <script src="js/mock-admin.js"></script>
+  <script src="js/mock-owner.js"></script>
+  <script src="js/kasir.js"></script>
+</body>
+</html>

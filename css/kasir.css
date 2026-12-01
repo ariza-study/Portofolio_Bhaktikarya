@@ -1,0 +1,655 @@
+/* ==========================================================================
+   Kasir POS & Daftar Harga — Warung Grosir Bhakti Karya
+   ========================================================================== */
+
+.kasir-body {
+  background-color: #f4f8fb;
+  background-image:
+    radial-gradient(circle at top right, rgba(224, 242, 254, 0.85) 0%, transparent 45%),
+    radial-gradient(circle at bottom left, rgba(236, 253, 245, 0.85) 0%, transparent 45%);
+  color: #0f172a;
+}
+
+.kasir-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 24px -18px rgba(15, 23, 42, 0.25);
+}
+
+/* Header buttons & status */
+.kasir-hdr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.65rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  cursor: pointer;
+}
+
+.kasir-hdr-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.kasir-hdr-btn:active {
+  transform: translateY(1px);
+}
+
+.kasir-hdr-btn-sky {
+  border-color: #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+
+.kasir-hdr-btn-sky:hover {
+  background: #e0f2fe;
+}
+
+.kasir-conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.kasir-conn-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.kasir-conn-pill.conn-online {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.kasir-conn-pill.conn-online .kasir-conn-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.kasir-conn-pill.conn-offline {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.kasir-conn-pill.conn-offline .kasir-conn-dot {
+  background: #f59e0b;
+}
+
+.kasir-conn-pill.conn-loading {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+.kasir-conn-pill.conn-loading .kasir-conn-dot {
+  background: #0284c7;
+}
+
+/* Split-screen Desktop (~65% / ~35%) */
+.kasir-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .kasir-split {
+    grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr);
+    gap: 1.25rem;
+  }
+
+  .kasir-cart-sticky {
+    position: sticky;
+    top: 4.85rem;
+    max-height: calc(100vh - 5.75rem);
+  }
+}
+
+.kasir-cart-items-scroll {
+  min-height: 140px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+@media (min-width: 1024px) {
+  .kasir-cart-items-scroll {
+    max-height: 32vh;
+  }
+}
+
+/* Mobile tabs */
+.kasir-mobile-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #475569;
+  background: #f1f5f9;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.kasir-mobile-tab.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+/* Search & Inputs */
+.kasir-search-input {
+  width: 100%;
+  min-height: 3.1rem;
+  border-radius: 0.95rem;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 0.65rem 2.75rem 0.65rem 2.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kasir-search-input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.14);
+}
+
+.kasir-search-clear {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: #64748b;
+}
+
+.kasir-search-clear:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.kasir-input {
+  width: 100%;
+  min-height: 2.65rem;
+  border-radius: 0.75rem;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 0.45rem 0.75rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kasir-input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+/* Mode Toggle & Category Pills */
+.kasir-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #475569;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kasir-mode-btn.active {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.kasir-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.kasir-cat-pill:hover {
+  border-color: #7dd3fc;
+  background: #f0f9ff;
+}
+
+.kasir-cat-pill.active {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -8px rgba(2, 132, 199, 0.85);
+}
+
+.kasir-cat-pill.promo-pill.active {
+  border-color: #059669;
+  background: #059669;
+  box-shadow: 0 6px 14px -8px rgba(5, 150, 105, 0.85);
+}
+
+/* POS Product Grid & Card */
+.kasir-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+@media (min-width: 640px) {
+  .kasir-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .kasir-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kasir-prod-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  padding: 0.65rem;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+}
+
+.kasir-prod-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+  box-shadow: 0 14px 26px -18px rgba(2, 132, 199, 0.45);
+}
+
+.kasir-prod-card:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.kasir-prod-card.in-cart {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);
+}
+
+.kasir-prod-card.is-out,
+.kasir-prod-card:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+  background: #f8fafc;
+}
+
+.kasir-prod-thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  border-radius: 0.8rem;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.kasir-prod-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kasir-qty-pill {
+  position: absolute;
+  right: 0.45rem;
+  top: 0.45rem;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: #059669;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 10px rgba(5, 150, 105, 0.35);
+}
+
+/* Table Mode */
+.kasir-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.kasir-table thead th {
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.kasir-table thead th.text-right {
+  text-align: right;
+}
+
+.kasir-table tbody td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.kasir-table tbody tr:hover {
+  background: #f0f9ff;
+}
+
+/* Cart Line */
+.kasir-cart-line {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 0.95rem;
+  padding: 0.65rem 0.75rem;
+  animation: kasirPop 0.16s ease-out both;
+}
+
+@keyframes kasirPop {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.kasir-qty-step {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.6rem;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 800;
+  transition: background-color 0.12s ease;
+}
+
+.kasir-qty-step:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+
+.kasir-qty-input {
+  width: 3rem;
+  height: 2rem;
+  text-align: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+/* Tier & Payment Buttons */
+.kasir-tier-btn {
+  min-height: 2.1rem;
+  border-radius: 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+
+.kasir-tier-btn.active {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.kasir-pay-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 3.4rem;
+  padding: 0.4rem 0.25rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 800;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.kasir-pay-btn:hover {
+  border-color: #7dd3fc;
+  background: #f0f9ff;
+}
+
+.kasir-pay-btn.active {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 8px 16px -10px rgba(2, 132, 199, 0.9);
+}
+
+.kasir-quick-cash {
+  min-height: 2.1rem;
+  border-radius: 0.6rem;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.25rem 0.4rem;
+  transition: all 0.12s ease;
+}
+
+.kasir-quick-cash:hover {
+  border-color: #10b981;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+/* Primary & Secondary Action Buttons */
+.kasir-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: 0.95rem;
+  background: #059669;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 10px 22px -10px rgba(5, 150, 105, 0.85);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+  cursor: pointer;
+}
+
+.kasir-submit-btn:hover:not(:disabled) {
+  background: #047857;
+}
+
+.kasir-submit-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.kasir-submit-btn:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.kasir-sec-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 0.5rem 0.75rem;
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.kasir-sec-btn:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.kasir-sec-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kasir-paper-btn {
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.kasir-paper-btn.active {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+/* Thermal Receipt Preview Styling */
+.receipt-sheet {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #0f172a;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0 auto;
+}
+
+.receipt-sheet.paper-58 {
+  max-width: 58mm;
+}
+
+.receipt-sheet.paper-80 {
+  max-width: 80mm;
+}
+
+.receipt-divider {
+  border-top: 1px dashed #64748b;
+  margin: 8px 0;
+}
+
+/* Print Sections (Hidden on Screen) */
+.print-section-receipt,
+.print-section-catalog {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 6mm;
+  }
+
+  body.kasir-body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  .no-print,
+  #toastContainer,
+  .modal-overlay {
+    display: none !important;
+  }
+
+  body[data-print-mode="receipt"] .print-section-receipt {
+    display: block !important;
+  }
+
+  body[data-print-mode="receipt"] .print-section-catalog {
+    display: none !important;
+  }
+
+  body[data-print-mode="catalog"] .print-section-catalog {
+    display: block !important;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  body[data-print-mode="catalog"] .print-section-receipt {
+    display: none !important;
+  }
+
+  .receipt-sheet {
+    margin: 0;
+    color: #000000 !important;
+  }
+
+  .receipt-sheet.paper-58 {
+    width: 54mm;
+    max-width: 54mm;
+    font-size: 10.5px;
+  }
+
+  .receipt-sheet.paper-80 {
+    width: 74mm;
+    max-width: 74mm;
+    font-size: 11.5px;
+  }
+}
